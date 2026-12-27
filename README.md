@@ -2,7 +2,7 @@
 
 Clothes for 3D characters, made the way real clothes are made: draw flat pattern pieces, sew the edges together, let the cloth hang on a body. The result is a GLB with idle, walk and run that plays in three.js.
 
-**Try the dress page in your browser: https://dress.thought2x.com** (nothing to install)
+**Try it in your browser** (nothing to install): [the dress](https://dress.thought2x.com) or [the coats and suit jacket](https://dress.thought2x.com/coat/)
 
 ![Dress example: standing, walking, running](examples/dress/preview.jpg)
 
