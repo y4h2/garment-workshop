@@ -8,37 +8,63 @@ Clothes for 3D characters, made the way real clothes are made: draw flat pattern
 
 Both are in [`examples/`](examples/), with moving pictures and the commands to rebuild them.
 
-There are three parts:
+## What you can do
 
-| Folder | What it does | Needs |
-| --- | --- | --- |
-| [`dress-workbench/`](dress-workbench/) | A princess-line dress in the browser. Drag a slider or a point on a pattern piece and the cloth follows live. | A browser. Blender only for "make it move". |
-| [`coat-editor/`](coat-editor/) | A coat or suit jacket, a top, and jeans or suit trousers on a male body: sliders, live pattern view, version history, automatic clipping check. | Blender and the bodies below |
-| [`pipeline/`](pipeline/) | The scripts both of them call: pattern → sewing → cloth simulation → skeletal animation → GLB. Also makes two skirts and three trouser cuts from the command line. | Blender and the bodies below |
+| Feature | Where | What happens | Time |
+| --- | --- | --- | --- |
+| Design a dress live | dress page | Drag a slider or a point on a pattern piece. The cloth on the body follows while you drag. | instant |
+| Choose or upload a print | dress page | The print is laid on the flat pieces, so it breaks at the seams as on real cloth. | instant |
+| Make the dress move | dress page, "做成能动的" | Blender sews the pieces and simulates idle, walk and run. You get a GLB and a clipping check. | about 80 s |
+| Design a coat, suit jacket, top or trousers | coat page | Sliders, style buttons and a live pattern view. "站姿试穿" sews one piece on a standing body as a draft (build an outfit once first). | not timed |
+| Make the outfit move | coat page, "做成能动的" | Same as the dress, for all layers together. Every result is kept as a version you can go back to. | about 5 min |
+| Skirts and trouser outfits | command line | Two skirts and three trouser cuts with fixed parameters. | about 2 min for the pleated skirt |
+| Check any finished garment for clipping | command line | Counts places where the body or inner layers cut through the cloth. | under 1 min |
 
-The interfaces, code comments and log messages are in Chinese. The coat editor also has an English interface: add `?lang=en` to its address.
+Times are from an Apple M5 Max.
 
-## Install
+The interfaces, code comments and log messages are in Chinese. The coat page also has an English interface: add `?lang=en` to its address.
 
-Tested on macOS (Apple Silicon) with Blender 5.2 only. The texture scripts call `sips`, which only exists on macOS.
+## What to install
 
-1. Install [Blender 5.2](https://www.blender.org/download/). If it isn't in `/Applications`, set `BLENDER=/path/to/Blender`.
-2. Install `ffmpeg` if you want to repaint the coat or record videos.
-3. Clone this repository.
+You only need the rows for the features you want.
 
-You can try the dress right away:
+| | Dress: design live | Dress: make it move | Coats and trousers | Skirts (command line) |
+| --- | --- | --- | --- | --- |
+| A desktop browser with WebGL | yes | yes | yes | no |
+| Blender 5.2 | yes, see below | yes | yes | yes |
+| Two bodies with motion ([how](#bodies-and-motion)) | no | yes | yes | yes |
+| macOS | see below | see below | yes | see below |
+
+- **[Blender 5.2](https://www.blender.org/download/)** does the sewing and the cloth simulation. Its bundled Python also runs both local servers, so there are no Python packages to install. If Blender isn't in `/Applications`, set `BLENDER=/path/to/Blender`.
+- **No Blender yet?** The live dress page needs nothing from it. Any Python 3.9 or later can serve the page: `python3 dress-workbench/server.py`.
+- **macOS**: everything was tested on macOS (Apple Silicon) only. Coats call `sips`, which only exists there. The rest has no known macOS dependency but hasn't been tried elsewhere. The `.sh` scripts need `zsh`.
+- **Already included**: three.js, the fabric prints, and a still body for the dress page. There is no `npm install`.
+
+Only for extras:
+
+| Tool | For |
+| --- | --- |
+| `ffmpeg` | putting your own artwork on a finished coat (`pipeline/art.py`, `glb.py`) and the video scripts |
+| Node 22 or later | the solver tests |
+| `ego-browser`, Codex CLI | the author's screenshot and image-generation scripts; you don't need them to make clothes |
+
+## Quick start
 
 ```bash
-zsh serve.sh dress
+git clone https://github.com/y4h2/garment-workshop.git
 ```
 
-Open http://127.0.0.1:18787/. Everything except the "做成能动的" (make it move) button works at this point.
+```bash
+cd garment-workshop && zsh serve.sh dress
+```
+
+Open http://127.0.0.1:18787/ and drag something. Press "例子" to load the dress in the picture above. Everything except "做成能动的" works at this point.
 
 ## Bodies and motion
 
-To make anything that walks, you need two bodies with motion. They aren't in the repository, because the motion comes from Mixamo and its raw files may not be redistributed (see [THIRD_PARTY.md](THIRD_PARTY.md)). You build them once on your own machine:
+To make anything that walks, you need two bodies with motion. They aren't in the repository, because the skeleton and motion come from Mixamo and shouldn't be passed on as raw files (see [THIRD_PARTY.md](THIRD_PARTY.md)). You build them once on your own machine:
 
-1. Install the MPFB extension in Blender (Preferences → Get Extensions). I used MPFB 2.0.17 in Blender 4.5; if yours lives in a different Blender from the one that does the sewing, set `MPFB_BLENDER=/path/to/that/Blender`.
+1. Install the MPFB extension in Blender (Preferences → Get Extensions). I used MPFB 2.0.17 in Blender 4.5; if yours lives in a different Blender from the one that does the sewing, set `MPFB_BLENDER=/path/to/that/Blender`. MPFB inside Blender 5.2 is untested.
 2. Download and unzip the [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html).
 3. Download [Xbot.glb](https://github.com/mrdoob/three.js/blob/dev/examples/models/gltf/Xbot.glb) from the three.js examples.
 
@@ -47,6 +73,22 @@ zsh pipeline/people.sh <Xbot.glb> <unzipped assets folder>
 ```
 
 This writes four files into `people/`. Git ignores them. Please keep it that way.
+
+## How it works
+
+```
+pattern pieces → sewn onto the body → cloth simulated for idle, walk, run
+              → motion compressed to bones → GLB → clipping check
+```
+
+| Folder | Role |
+| --- | --- |
+| [`dress-workbench/`](dress-workbench/) | The dress page and its server. Live cloth runs in the browser; the server is only used for "make it move". |
+| [`coat-editor/`](coat-editor/) | The coat page and its server. |
+| [`pipeline/`](pipeline/) | The Blender and Python scripts both servers call. |
+| [`examples/`](examples/) | One dress and one coat you can rebuild. |
+
+**There is no AI in this process.** Everything runs on your computer, with no network calls and no API key. AI was used to write the code (Claude) and to draw the fabric prints (Codex). An AI agent can still operate the coat editor for you: it accepts the same parameters over a local HTTP call, shown below.
 
 ## Run
 
@@ -89,7 +131,6 @@ Both servers listen on 127.0.0.1 only and have no login. Don't expose them to th
 - Running still has a few clipping frames: the coat's front edge swings between the knees, and a hand can brush the coat.
 - The suit jacket is newer and rougher than the coat: the top of the back vent bulges a little, the chest pocket sits too far out, and the second button doesn't show.
 - The dress has no zip and no lining. A V-neck stops at 15 cm because the body has a dark underlayer below that.
-- `pipeline/qa/*.sh`, `dress-workbench/shot.sh` and `anim.sh` drive a browser through the `ego-browser` command, which you probably don't have. `pipeline/art_codex.sh` needs the Codex CLI. Making clothes needs neither.
 - `pipeline/tailor/ruler.py` measures three specific concept drawings that aren't included. It's kept to show where `concept_measurements.json` came from.
 
 ## Tests

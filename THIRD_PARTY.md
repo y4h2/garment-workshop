@@ -26,7 +26,7 @@ No font files are included. The pages use fonts already on the reader's system.
 
 | What | Why it isn't here |
 | --- | --- |
-| `Xbot.glb` (character, skeleton, idle/walk/run) | It comes from Mixamo. A copy of Adobe's Mixamo FAQ on the [Adobe community forum](https://community.adobe.com/t5/mixamo-discussions/mixamo-faq-licensing-royalties-ownership-eula-and-tos/td-p/13234775) allows royalty-free use in projects but not distribution of the raw character and animation files. The official FAQ page couldn't be opened during the check, so read the current terms yourself. |
+| `Xbot.glb` (character, skeleton, idle/walk/run) | It comes from Mixamo. [Adobe's FAQ](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) allows royalty-free use in personal and commercial projects such as films, games and illustrations, and doesn't mention passing on the files themselves. A longer FAQ on the [Adobe community forum](https://community.adobe.com/t5/mixamo-discussions/mixamo-faq-licensing-royalties-ownership-eula-and-tos/td-p/13234775) says the raw character and animation files may not be distributed, so they are left out here. |
 | `people/*.glb` | Built locally by `pipeline/people.sh`. The `_sim` files carry Mixamo motion, and all four carry the X Bot skeleton. |
 | Finished GLBs (`versions/`, `out/`, `web/`) | They carry the same skeleton and motion. Using them inside a game or film is one thing, publishing them as asset files is another. |
 | GarmentCode pattern samples | Not needed. Set `GARMENTCODE_DIR` if you want to sew them. |

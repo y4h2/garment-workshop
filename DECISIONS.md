@@ -2,7 +2,7 @@
 
 ## 整理成独立仓库（2026-12-26）
 
-- **名字用 garment-workshop。** 本机项目和 GitHub 仓库里都没有重名；`three-garment-lab` 和 `clothlab-study` 是另外两个项目。按工作区规则放在 `tools/` 下。
+- **名字用 garment-workshop。** 没有和已有项目重名。
 - **分三块**：`pipeline/`（版型和 Blender 流程）、`coat-editor/`（大衣编辑器）、`dress-workbench/`（实时连衣裙）。两个编辑器都调用 `pipeline/`；three.js 只留一份，在 `vendor/three/`。
 - **以当天的工作目录为准**，公开 skill 里的旧快照只补了它独有的几个文件：`people.sh`、`build_human.py`、`outfits.sh`、`lib/`、`qa/`。
 - **Mixamo 的角色和动作不进仓库。** 使用者自己下载 `Xbot.glb`，再用 `pipeline/people.sh` 在本机生成四个人体文件。成品 GLB 带着同样的骨架和动作，也不进。
