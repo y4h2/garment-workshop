@@ -35,7 +35,7 @@ def clean(p,base):
     c=o["coat"]; c["vent"]=max(c["vent"],162.5-c["hem"]-10+6); c["close"]=min(c["close"],2) if c["jk"] else c["close"]; t=o["shirt"]; t["cuff_w"]=max(t["cuff_w"],round(20+max(0,56-t["sleeve_len"])*.55,1))      # 袖子越短，袖口要套住的胳膊越粗
     o["wear"]=bool(p.get("wear",base.get("wear",True))); return o
 def inner(g,p): return {q["k"]:(p[g][q["k"]]-q["b"])/q["a"] for q in CF[g]}
-def key(g,p): return g+"-"+hashlib.sha1(json.dumps({k:round(float(v),6) for k,v in inner(g,p).items() if k!="amp"},sort_keys=True).encode()).hexdigest()[:10]
+def key(g,p): return g+"-"+hashlib.sha1(json.dumps({k:round(float(v),6) for k,v in inner(g,p).items() if k not in("amp","tr")},sort_keys=True).encode()).hexdigest()[:10]
 rgb=lambda c:",".join("%.4f"%(int(c[i:i+2],16)/255) for i in(1,3,5))
 def use(d): os.utime(d); return d
 def prune():
@@ -55,7 +55,7 @@ def go(jobs):                                                       # 同时跑�
 bl=lambda s,*a,t=5:[B,"-t",str(t),"-b","--python",f"{SRC}/{s}","--",*a]
 def stage(n): ST["stage"]=n; ST["done"]+=1
 def sew_job(g,p,d,quick):
-    v=inner(g,p); v.pop("amp",None); a=[f"{k}={x:.5f}" for k,x in v.items()]+(["forearm=1"] if v.get("sleeve_len",0)>.26 else []); os.makedirs(d,exist_ok=True)
+    v=inner(g,p); v.pop("amp",None); v.pop("tr",None); a=[f"{k}={x:.5f}" for k,x in v.items()]+(["forearm=1"] if v.get("sleeve_len",0)>.26 else []); os.makedirs(d,exist_ok=True)
     return (f"sew_{g}",bl("look.py",f"glb={PEOPLE}/m_sim.glb",*(SHIRT if g=="shirt" else PANTS),*a,"out="+d,"both="+("2" if quick else "1"),t=8),{})
 def seam(log,pat):
     m=re.findall(pat,open(f"{RUN}/{log}.log").read()); return float(m[-1]) if m else None
@@ -85,7 +85,7 @@ def full(p,name,vid):
     if newsh: stage("算里层外形"); shell(kd,RUN+"/shell"); os.rename(RUN+"/shell",sh)
     for i,g in((1,"shirt"),(2,"pants")): os.symlink(kd[g],K+str(i))
     G=json.dumps(dict(n=16,amp=inner("pants",p)["amp"],len=.06,front=.2)); open(K+"/gather.json","w").write(G)
-    tex=("tex_in",[B,"-t","3","-b",kd["pants"]+"/sewn_rest.blend","--python",SRC+"/tex_C.py","--",K,E],{"SHIRT_RGB":rgb(p["shirt"]["color"]),"JEAN_RGB":rgb(p["pants"]["color"])}); mg=("merge",[PY,"-I",SRC+"/merge_C.py",K],{}); wb={"WB":"1"}; O=K
+    tex=("tex_in",[B,"-t","3","-b",kd["pants"]+"/sewn_rest.blend","--python",SRC+"/tex_C.py","--",K,E],{"SHIRT_RGB":rgb(p["shirt"]["color"]),"JEAN_RGB":rgb(p["pants"]["color"]),"TROUSER":str(int(p["pants"]["tr"]))}); mg=("merge",[PY,"-I",SRC+"/merge_C.py",K],{}); wb={"WB":"1"}; O=K
     if p["wear"]:
         O=RUN+"/k"; os.makedirs(O); use(sh); stage("垫肩、画外套裁片、缝合"); v,com=coat_sew(p,kd,sh,C); cloth=[f"{k}={v[k]:.4f}" for k in("bend","canvas","mass","bdamp","ten","hold","hold_hem")]+["fric=0.05","hands=0"]
         stage("外套：待机、走、跑"); go([(f"sim_{c}",bl("coat.py","stage=sim",f"clip={c}",f"frames={n}",f"speed={sp}",*com,*cloth),{}) for c,n,sp in CLIPS]+[("tex",[PY,"-I",SRC+"/tex_D.py",C,O],{"COAT_RGB":rgb(p["coat"]["color"])}),tex,mg])

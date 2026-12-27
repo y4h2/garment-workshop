@@ -13,10 +13,10 @@ There are three parts:
 | Folder | What it does | Needs |
 | --- | --- | --- |
 | [`dress-workbench/`](dress-workbench/) | A princess-line dress in the browser. Drag a slider or a point on a pattern piece and the cloth follows live. | A browser. Blender only for "make it move". |
-| [`coat-editor/`](coat-editor/) | A coat, a top and trousers on a male body: sliders, live pattern view, version history, automatic clipping check. | Blender and the bodies below |
+| [`coat-editor/`](coat-editor/) | A coat or suit jacket, a top, and jeans or suit trousers on a male body: sliders, live pattern view, version history, automatic clipping check. | Blender and the bodies below |
 | [`pipeline/`](pipeline/) | The scripts both of them call: pattern → sewing → cloth simulation → skeletal animation → GLB. Also makes two skirts and three trouser cuts from the command line. | Blender and the bodies below |
 
-The interfaces, code comments and log messages are in Chinese.
+The interfaces, code comments and log messages are in Chinese. The coat editor also has an English interface: add `?lang=en` to its address.
 
 ## Install
 
@@ -87,7 +87,7 @@ Both servers listen on 127.0.0.1 only and have no login. Don't expose them to th
 - The motion is baked in. A new animation needs a new simulation; clothes in the finished GLB don't react to anything.
 - The coat editor only has the male body, and the dress only the female one.
 - Running still has a few clipping frames: the coat's front edge swings between the knees, and a hand can brush the coat.
-- The suit jacket (`jk=1`) in the coat editor is unfinished and hasn't been checked here.
+- The suit jacket is newer and rougher than the coat: the top of the back vent bulges a little, the chest pocket sits too far out, and the second button doesn't show.
 - The dress has no zip and no lining. A V-neck stops at 15 cm because the body has a dark underlayer below that.
 - `pipeline/qa/*.sh`, `dress-workbench/shot.sh` and `anim.sh` drive a browser through the `ego-browser` command, which you probably don't have. `pipeline/art_codex.sh` needs the Codex CLI. Making clothes needs neither.
 - `pipeline/tailor/ruler.py` measures three specific concept drawings that aren't included. It's kept to show where `concept_measurements.json` came from.
@@ -104,7 +104,10 @@ node dress-workbench/tests/sim_check.mjs
 
 ## License
 
-Not chosen yet, so for now no permission to reuse the code is given. Third-party files keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+The code and pattern parameters are under the [MIT License](LICENSE). It doesn't cover:
+
+- third-party files and the CC0 body data, listed in [THIRD_PARTY.md](THIRD_PARTY.md);
+- the textile artwork in `pipeline/art/` and `dress-workbench/art/`, whose terms aren't decided yet.
 
 ## Credits
 

@@ -86,5 +86,5 @@ let last=performance.now(),acc=0;function frame(now){requestAnimationFrame(frame
  if(act)act.mx.update(dt);else if(quiet<20){const t0=performance.now();acc=Math.min(acc+dt,.034);let k=cl.welded?Math.floor(acc*60+.01):3;acc-=k/60;if(acc<0)acc=0;while(k-->0&&performance.now()-t0<22)cl.step();push();$("#tip").textContent=cl.welded?"":"缝合中…";$("#tip").hidden=cl.welded;if(cl.welded&&cl.t>1.2&&cl.stats().speed<.006)quiet++;else quiet=0}
  oc.update();R.render(sc,cam)}
 await ready(A.art).catch(()=>{A.art="plain"});for(const b of sw.children)b.classList.toggle("on",b.dataset.k==A.art);asl();size();apply(true);requestAnimationFrame(frame);if(new URLSearchParams(location.search).has("example"))await example();
-window.__t={cl,cam,oc,apply,pick,A,q,set,render:()=>R.render(sc,cam)};window.__ready=true;
+window.__t={cl,cam,oc,apply,pick,A,q,set,render:()=>R.render(sc,cam),R,sc,show,get act(){return act}};window.__ready=true;
 fetch("state").then(r=>r.json()).then(s=>{if(s.busy)poll()}).catch(()=>{});

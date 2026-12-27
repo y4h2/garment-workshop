@@ -5,6 +5,7 @@ rng=np.random.default_rng(3)
 import os
 _c=lambda k,d:np.array([float(x) for x in os.environ[k].split(",")]) if k in os.environ else np.array(d)
 TEE=_c("SHIRT_RGB",[.93,.885,.80]); JEAN=_c("JEAN_RGB",[.215,.280,.395]); WASH=JEAN+(1-JEAN)*np.array([.363,.396,.388])      # 水洗发白处：默认牛仔蓝时 = 原来的 .50 .565 .63
+TR=os.environ.get("TROUSER")=="1"                                  # 西裤：同一条裤子，不做水洗、明线和浅色里子，前后各压一条裤线
 def load(p):
     im=bpy.data.images.load(p); im.colorspace_settings.name="Non-Color"; w,h=im.size; a=np.empty(w*h*4,np.float32); im.pixels.foreach_get(a); return a.reshape(h,w,4)[...,:3]      # 行 0 = 图的底边
 def save(a,n):
@@ -69,14 +70,15 @@ G=lambda x,z,sx,sz: np.exp(-(x/sx)**2-((Z-z)/sz)**2); LOW=.04 if OUT.rstrip('/')
 fade=np.where(back,.55*G(AX-.09,crz+.03,.065,.09)+.25*G(AX-.11,.45,.07,.16),.75*G(AX-.115,.66,.050,.17)+.35*G(AX-.125,.44,.055,.10)); bl=blur(rng.normal(size=(N,N)),40); bl/=bl.std(); fade=np.clip(fade*(1+.12*bl),0,1)
 for j in range(5):                       # 胯部猫须
     zc=crz+.075-.032*j; ln=Z-zc-(AX-.03)*(.55-.18*j); fade+=~back*.20*np.exp(-(ln/.005)**2)*ss(.015,.05,AX)*(1-ss(.11,.17,AX))
-base=JEAN; li=WASH; f=np.clip(fade,0,1)[...,None]; col=base*(1-f)+li*f; col=col*(1+.030*sl_+.06*fine+.05*tw)[...,None]+.010*np.clip(sl_+fine*.8,0,3)[...,None]
-H=.00014*tw+.00006*sl_; OR=np.array([.78,.47,.20])
+fade=fade*0 if TR else fade; sl_=sl_*.25 if TR else sl_; fine=fine*.35 if TR else fine; base=JEAN; li=WASH; f=np.clip(fade,0,1)[...,None]; col=base*(1-f)+li*f; col=col*(1+.030*sl_+.06*fine+.05*tw)[...,None]+.010*np.clip(sl_+fine*.8,0,3)[...,None]
+H=.00014*tw+.00006*sl_; OR=JEAN*.72 if TR else np.array([.78,.47,.20])
 def stitch(d,s,m,w=.0008):
     global col,H
+    if TR: return
     H=H-.0004*np.exp(-(d/.0016)**2)*m; on=(np.abs(d)<max(w,px*.75))&((s/.0044)%1<.68)&m; col=np.where(on[...,None],OR,col); H=np.where(on,H+.0005,H)
 def edge(d,m,h=.0010):                   # d>0 一侧高出一层，边上磨白
     global col,H
-    H=H+h*ss(-.001,.001,d)*m; col=col*(1-.38*np.exp(-np.clip(-d,0,1)/.003)*(d<0)*m)[...,None]; col=col+.09*(np.exp(-((d-.001)/.0016)**2)*m)[...,None]
+    H=H+h*ss(-.001,.001,d)*m; col=col*(1-.38*np.exp(-np.clip(-d,0,1)/.003)*(d<0)*m)[...,None]; col=col+(0 if TR else .09)*(np.exp(-((d-.001)/.0016)**2)*m)[...,None]
 body=(Z>zb+.075)&cov&(Z<zt-.012)
 pker=.5+.5*np.sin(Z*2*np.pi/.011+2*sl_); col=np.where((body&(D<.007))[...,None],col*(1+.10*(pker-.4))[...,None],col); dq=back&(Z>zt-.27)&(Z<zt-.11)&(AX>.022)&(AX<.15); col=np.where((cov&~dq&(D<.0016))[...,None],col*.62,col); dart=back&(Z>zt-.215)&(AX>.022)&(AX<.15); stitch(D-.0065,Z,body&~dart); 
 F=cov&~back; Bk=cov&back
@@ -87,7 +89,9 @@ xo=np.array([AX[F&(np.abs(Z-(zt-.03))<.006)].max()])[0]; de=1-np.hypot((AX-xo-.0
 yk=Z-(zt-.052-(.12-AX)*.22); edge(yk,Bk&(Z>zt-.12)); stitch(yk-.004,AX,Bk&(Z>zt-.12)); stitch(yk-.010,AX,Bk&(Z>zt-.12))
 cx=.082; pt=zt-.105; q=np.maximum(np.abs(AX-cx)-(.066-.06*(pt-Z)),Z-pt); q=np.maximum(q,(pt-.150+np.abs(AX-cx)*.42)-Z); edge(-q,Bk); mp=Bk&(q<.001); stitch(-q-.003,AX+Z,mp); stitch(-q-.009,AX+Z,mp); stitch(Z-pt+.014,AX,Bk&(q<-.003)); 
 # 裤脚翻边：露出浅色的里子
-cu=(zb+.058)-Z; m=cov&(cu>0); inn=(JEAN+(1-JEAN)*np.array([.490,.514,.504]))*(1+.05*fine-.06*tw+.04*sl_)[...,None]; col=np.where(m[...,None],inn,col); edge(cu,cov&(np.abs(cu)<.02),.0016); stitch(cu-.008,XX+YY,cov&(cu>0))
+if TR:
+    lg=[np.median(AX[cov&(abs(Z-z)<.01)]) for z in(zb+.10,.55,zt-.30)]; cl=np.interp(Z,[zb+.10,.55,zt-.30],lg); dc=AX-cl; mc=cov&(Z<zt-.16); col=col*(1+.10*np.exp(-(dc/.0016)**2)*mc-.10*np.exp(-((dc-.004)/.003)**2)*mc)[...,None]; H=H+.0010*np.exp(-(dc/.0030)**2)*mc
+cu=(zb+.058)-Z; m=cov&(cu>0); inn=(JEAN if TR else JEAN+(1-JEAN)*np.array([.490,.514,.504]))*(1+.05*fine-.06*tw+.04*sl_)[...,None]; col=np.where(m[...,None],inn,col); edge(cu,cov&(np.abs(cu)<.02),.0016); stitch(cu-.008,XX+YY,cov&(cu>0))
 col=np.where(cov[...,None],col,base); 
 for _ in range(6):                       # 接缝外补几圈边，免得漏底色
     for ax,s_ in((0,1),(0,-1),(1,1),(1,-1)): z_=np.roll(cov,s_,ax)&~cov; col[z_]=np.roll(col,s_,ax)[z_]; H[z_]=np.roll(H,s_,ax)[z_]; cov|=z_
@@ -102,6 +106,6 @@ if OUT.rstrip('/').split('/')[-1][0]=='n':       # 真腰头：和裤身同一�
     for yy in (.0050,.0350): on=(np.abs(y-yy)<.0006)&((X_/.0044)%1<.68); c[on]=OR*.8; h=h-.0004*np.exp(-((y-yy)/.0016)**2)+.0004*on
     for q in (.639,.861,.11,.39,.25):
         d_=np.abs(X_-q*.84); m=d_<.006; c[m]=(JEAN*.68*(1+.08*fn+.06*tw_)[...,None])[m]; h=h+.0013*m; c=np.where((np.abs(d_-.0068)<.0009)[...,None],c*.5,c); on=(np.abs(d_-.0042)<.0006)&((y/.0044)%1<.68); c[on]=OR*.8
-    d_=np.hypot(X_-.75*.84,y-.020); e_=np.exp(-np.clip(d_-.0085,0,1)/.0015)*(d_>.0085); c*=(1-.5*e_)[...,None]; m=d_<.0085; c[m]=np.array([.62,.46,.26]); c[m&(np.abs(d_-.0062)<.0007)]=[.36,.25,.13]; h=h+.002*np.sqrt(np.clip(1-(d_/.0085)**2,0,1))
+    d_=np.hypot(X_-.75*.84,y-.020); e_=np.exp(-np.clip(d_-.0085,0,1)/.0015)*(d_>.0085); c*=(1-.5*e_)[...,None]; m=d_<.0085; c[m]=JEAN*.45 if TR else np.array([.62,.46,.26]); c[m&(np.abs(d_-.0062)<.0007)]=[.36,.25,.13]; h=h+.002*np.sqrt(np.clip(1-(d_/.0085)**2,0,1))
     m=(np.abs(X_-(.75*.84+.018))<.0008); c[m]*=.45
 save(c,"C_sash_col.jpg"); save(normal(h,.62/ww,.8),"C_sash_nor.jpg"); print("tex ok")
