@@ -1,0 +1,20 @@
+# generated bodies: they carry the Mixamo skeleton and motion
+/people/*.glb
+# anything with "Xbot" in it is yours to download, not ours to ship
+*[Xx][Bb]ot*.glb
+# runtime output
+/work/
+/web/
+/out/
+/coat-editor/versions/
+/coat-editor/cache/
+/coat-editor/.work/
+/coat-editor/data/draft_*.npz
+/dress-workbench/out/
+/dress-workbench/.work/
+__pycache__/
+*.blend
+*.blend1
+*.mp4
+*.log
+.DS_Store

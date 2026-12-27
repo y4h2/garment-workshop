@@ -1,0 +1,8 @@
+import {draft,DEF} from "../draft.js";import {Cloth} from "../sim.js";import fs from "fs";
+const J=JSON.parse(fs.readFileSync(new URL("../data/sdf.json",import.meta.url))),b=fs.readFileSync(new URL("../data/sdf.bin",import.meta.url));J.a=new Int16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length));
+const c=new Cloth(J);c.build(draft(DEF));const nm=i=>{for(const k of c.keys){const p=c.pan[k];if(i>=p.off&&i<p.off+p.n){let e="内";if(i-p.off<p.nb)for(const x in p.ix)if(i-p.off>=p.ix[x])e=x;return k+":"+e}}};
+const show=()=>{const g={};for(const[u,v]of c.pairs){const d=Math.hypot(...[0,1,2].map(k=>c.x[3*u+k]-c.x[3*v+k])),k=nm(u)+"~"+nm(v);if(!(g[k]?.[0]>d))g[k]=[d,[...c.x.slice(3*u,3*u+3)].map(a=>+a.toFixed(3)),[...c.x.slice(3*v,3*v+3)].map(a=>+a.toFixed(3))]}return Object.entries(g).sort((a,b)=>b[1][0]-a[1][0]).slice(0,7).map(e=>e[0]+" "+(e[1][0]*100).toFixed(1)+" "+JSON.stringify(e[1].slice(1))).join("\n")};
+console.log(show());for(let f=0;f<120;f++)c.step();console.log("--120\n"+show());for(let f=0;f<120;f++)c.step();
+const L=[];for(let i=0;i<c.n;i++)if(c.map[i]==i)L.push([Math.hypot(c.v[3*i],c.v[3*i+1],c.v[3*i+2]),nm(i),[...c.x.slice(3*i,3*i+3)].map(a=>+a.toFixed(2))]);L.sort((a,b)=>b[0]-a[0]);console.log("最快",JSON.stringify(L.slice(0,8)),"中位",L[L.length>>1][0].toFixed(3));
+const S=[];for(let e=0;e<c.ea.length;e++){const u=c.ea[e],v=c.eb[e];S.push([Math.hypot(...[0,1,2].map(k=>c.x[3*u+k]-c.x[3*v+k]))/c.er[e]-1,c.er[e],nm(u),nm(v)])}S.sort((a,b)=>b[0]-a[0]);console.log("最长",JSON.stringify(S.slice(0,8)));
+fs.writeFileSync(process.argv[2]||"/tmp/t.obj",[...Array(c.n).keys()].map(i=>"v "+[...c.out().slice(3*i,3*i+3)].join(" ")).join("\n")+"\n"+[...Array(c.tri.length/3).keys()].map(t=>"f "+[0,1,2].map(k=>c.tri[3*t+k]+1).join(" ")).join("\n"));

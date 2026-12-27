@@ -1,0 +1,5 @@
+import {draft,DEF,plen} from "../draft.js";const d=draft(DEF);console.log(d.info);
+let s="",x=.1;for(const k of ["FC","FL","BL","BC","SL"]){const p=d.panels[k];const pts=Object.values(p.edges).flat();const x0=Math.min(...pts.map(a=>a[0])),x1=Math.max(...pts.map(a=>a[0]));for(const[e,P]of Object.entries(p.edges)){s+=`<polyline fill="none" stroke="${{p:"#c33",s:"#36c",a:"#393",h:"#a3a"}[e[0]]||"#000"}" stroke-width=".003" points="${P.map(a=>(a[0]-x0+x).toFixed(4)+","+(.5-a[1]).toFixed(4)).join(" ")}"/>`}
+ const es=Object.entries(p.edges);for(let i=0;i<es.length;i++){const a=es[i][1],b=es[(i+1)%es.length][1];const g=Math.hypot(a.at(-1)[0]-b[0][0],a.at(-1)[1]-b[0][1]);if(g>1e-4)console.log("断口",k,es[i][0],es[(i+1)%es.length][0],g.toFixed(4))}x+=x1-x0+.08}
+for(const[a,e,b,f]of d.seams){const u=plen(d.panels[a].edges[e]),v=plen(d.panels[b].edges[f]);if(Math.abs(u-v)>.002)console.log("缝长差",a,e,b,f,(u*100).toFixed(1),(v*100).toFixed(1))}
+import fs from "fs";fs.writeFileSync(process.argv[2]||"/tmp/flat.svg",`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x} 1.7" width="1400"><rect width="100%" height="100%" fill="#fff"/>${s}</svg>`);

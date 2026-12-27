@@ -1,0 +1,4 @@
+import {draft,DEF} from "../draft.js";import {Cloth} from "../sim.js";import fs from "fs";
+const J=JSON.parse(fs.readFileSync(new URL("../data/sdf.json",import.meta.url))),b=fs.readFileSync(new URL("../data/sdf.bin",import.meta.url));J.a=new Int16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length));
+const c=new Cloth(J);let t=performance.now();c.build(draft({...DEF,...JSON.parse(process.argv[2]||"{}")}));console.log("建网",(performance.now()-t).toFixed(0),"ms");
+for(let f=0;f<=240;f++){if(f%30==0){let y0=9,y1=-9;for(let i=1;i<c.x.length;i+=3){y0=Math.min(y0,c.x[i]);y1=Math.max(y1,c.x[i])}console.log(f,c.welded?"已缝":"缝合中 "+(c.gap*100).toFixed(1)+"cm",JSON.stringify(c.stats()),"y",y0.toFixed(3),y1.toFixed(3))}t=performance.now();c.step();if(f%60==1)console.log("一帧",(performance.now()-t).toFixed(1),"ms")}
