@@ -104,10 +104,9 @@ node dress-workbench/tests/sim_check.mjs
 
 ## License
 
-The code and pattern parameters are under the [MIT License](LICENSE). It doesn't cover:
+The code, pattern parameters and textile artwork are under the [MIT License](LICENSE). The artwork was made with an AI image generator, so some countries may not recognize copyright in it at all; whatever rights exist are licensed under MIT.
 
-- third-party files and the CC0 body data, listed in [THIRD_PARTY.md](THIRD_PARTY.md);
-- the textile artwork in `pipeline/art/` and `dress-workbench/art/`, whose terms aren't decided yet.
+Third-party files and the CC0 body data keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Credits
 
