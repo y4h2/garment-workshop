@@ -31,6 +31,7 @@ class H(http.server.BaseHTTPRequestHandler):
         p=urllib.parse.unquote(urllib.parse.urlparse(s.path).path)
         try:
             if p=="/state": return s.out({**ST,"sec":round(time.time()-ST["t0"]) if ST["busy"] else ST["sec"]})
+            if p=="/example.json": return s.out(open(L+"/examples/dress/example.json","rb").read(),TYPES["json"])
             m=re.fullmatch(r"/v/([\w-]+\.glb)",p,re.A)
             if m: return s.out(open(f"{OUT}/{m[1]}","rb").read(),TYPES["glb"])
             m=re.fullmatch(r"/(index\.html|(?:app|draft|sim)\.js|vendor/[\w.]+\.js|data/(?:sdf\.bin|sdf\.json|body\.glb)|art/\w+\.jpg|)",p,re.A)

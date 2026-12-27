@@ -1,0 +1,29 @@
+{
+ "q": {
+  "bust": 7,
+  "waist": 5,
+  "hip": 8,
+  "dart": 13,
+  "split": 9,
+  "front": 60,
+  "back": 96,
+  "flare": 14,
+  "curve": 1.4,
+  "neckD": 9,
+  "neckW": 8.5,
+  "sharp": 0,
+  "sp": 36.4,
+  "arm": 19,
+  "sleeve": 20,
+  "cap": 14.4,
+  "cuff": 92
+ },
+ "art": {
+  "art": "magnolia",
+  "ground": "#1d2638",
+  "size": 46,
+  "border": 46,
+  "bend": 60,
+  "mode": ""
+ }
+}

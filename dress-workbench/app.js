@@ -62,6 +62,8 @@ function apply(force){if(act)edit();d=draft(q);const ok=!force&&cl.morph(d);lay=
 let g0="",el=$("#sl");for(const[k,n,u,a,b,st,,g]of PARAMS){if(g!=g0){el.insertAdjacentHTML("beforeend",`<h2>${g}</h2>`);g0=g}const r=document.createElement("label");r.className="row";r.innerHTML=`<span>${n}</span><input type="range" min="${a}" max="${b}" step="${st}"><output></output>`;el.append(r);const i=r.querySelector("input");rows[k]=[i,r.querySelector("output")];i.oninput=()=>set(k,+i.value)}
 const PRE={"日常":{},"前短后长":{front:60,back:106,flare:18,curve:1.4,neckD:11},"大伞摆":{front:72,back:72,flare:23,waist:3},"直身":{front:78,back:78,flare:2.5,sleeve:0,neckD:7},"V 领无袖":{sharp:100,neckD:14,neckW:9.5,sleeve:0,front:86,back:92},"长袖":{sleeve:54,cuff:78,cap:14.6,front:88,back:98,neckD:6}};
 for(const n in PRE){const b=document.createElement("button");b.textContent=n;b.onclick=()=>{Object.assign(q,DEF,PRE[n]);apply(true)};$("#pre").append(b)}
+async function example(){const e=await(await fetch("example.json")).json();Object.assign(q,DEF,e.q);Object.assign(A,e.art);await pick(A.art);cfg.bend=A.bend/100;apply(true)}      // examples/dress/example.json
+{const b=document.createElement("button");b.textContent="例子";b.onclick=example;$("#pre").append(b)}
 // ---------- 图案面板
 async function ready(k){if(img[k]||["plain","check","stripe"].includes(k))return;const i=await loadImg(`art/${k}.jpg`);img[k]=BORDER[k]?{key:keyed(i)}:{tile:i,one:1}}
 const sw=$("#sw");for(const[k,n,c]of ARTS){const b=document.createElement("button");b.dataset.k=k;b.innerHTML=`<i style="background-color:${c};${["plain","check","stripe"].includes(k)?"":`background-image:url(art/${k}.jpg)`}"></i><span>${n}</span>`;b.onclick=()=>pick(k,c);sw.append(b)}
@@ -83,6 +85,6 @@ $("#tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;app.dataset.t=t;f
 let last=performance.now(),acc=0;function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(dirty){dirty=false;apply(false)}
  if(act)act.mx.update(dt);else if(quiet<20){const t0=performance.now();acc=Math.min(acc+dt,.034);let k=cl.welded?Math.floor(acc*60+.01):3;acc-=k/60;if(acc<0)acc=0;while(k-->0&&performance.now()-t0<22)cl.step();push();$("#tip").textContent=cl.welded?"":"缝合中…";$("#tip").hidden=cl.welded;if(cl.welded&&cl.t>1.2&&cl.stats().speed<.006)quiet++;else quiet=0}
  oc.update();R.render(sc,cam)}
-await ready(A.art).catch(()=>{A.art="plain"});for(const b of sw.children)b.classList.toggle("on",b.dataset.k==A.art);asl();size();apply(true);requestAnimationFrame(frame);
+await ready(A.art).catch(()=>{A.art="plain"});for(const b of sw.children)b.classList.toggle("on",b.dataset.k==A.art);asl();size();apply(true);requestAnimationFrame(frame);if(new URLSearchParams(location.search).has("example"))await example();
 window.__t={cl,cam,oc,apply,pick,A,q,set,render:()=>R.render(sc,cam)};window.__ready=true;
 fetch("state").then(r=>r.json()).then(s=>{if(s.busy)poll()}).catch(()=>{});

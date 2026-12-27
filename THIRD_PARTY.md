@@ -18,6 +18,7 @@ Checked on 2026-12-26.
 - `pipeline/art/*.png` and `dress-workbench/art/*.jpg`: textile artwork generated with Codex image generation. The original PNGs carry OpenAI's C2PA marker for AI-generated images; the JPEGs are scaled copies.
 - All other textures are computed by `pipeline/tex_*.py`.
 - `pipeline/tailor/concept_measurements.json`: proportions measured from concept drawings made the same way (same C2PA marker).
+- `examples/*/preview.*`: renders of finished garments. The characters are the MPFB bodies above, posed with Mixamo motion. No model or animation data is included.
 
 No font files are included. The pages use fonts already on the reader's system.
 

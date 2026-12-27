@@ -2,6 +2,12 @@
 
 Clothes for 3D characters, made the way real clothes are made: draw flat pattern pieces, sew the edges together, let the cloth hang on a body. The result is a GLB with idle, walk and run that plays in three.js.
 
+![Dress example: standing, walking, running](examples/dress/preview.jpg)
+
+![Coat example: standing, walking, running](examples/coat/preview.jpg)
+
+Both are in [`examples/`](examples/), with moving pictures and the commands to rebuild them.
+
 There are three parts:
 
 | Folder | What it does | Needs |
