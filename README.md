@@ -86,6 +86,7 @@ pattern pieces → sewn onto the body → cloth simulated for idle, walk, run
 | Folder | Role |
 | --- | --- |
 | [`dress-workbench/`](dress-workbench/) | The dress page and its server. Live cloth runs in the browser; the server is only used for "make it move". |
+| [`coat-workbench/`](coat-workbench/) | The coat page: three coats and a suit jacket, reshaped live in the browser. Starts from coats already finished in the coat editor. |
 | [`coat-editor/`](coat-editor/) | The coat page and its server. |
 | [`pipeline/`](pipeline/) | The Blender and Python scripts both servers call. |
 | [`examples/`](examples/) | One dress and one coat you can rebuild. |
@@ -97,6 +98,8 @@ pattern pieces → sewn onto the body → cloth simulated for idle, walk, run
 **Dress workbench**: `zsh serve.sh dress [port]`, default port 18787.
 
 **Dress page as a static site**: `python3 dress-workbench/build_site.py` (needs Pillow) writes `_site/`, which any static host can serve. It has everything except "make it move". The live page is deployed with `wrangler deploy` from `dress-workbench/`; change the name and domain in `wrangler.jsonc` to use your own.
+
+**Coat page**: `python3 coat-workbench/build_site.py` writes `_site-coat/`, also plain static files. `coat-workbench/make_data.sh <versions folder>` rebuilds its data from finished coats (needs Blender, Node and uv). Collar, pockets and buttons follow the cloth; they are not redrafted, and the figure only stands.
 
 **Coat editor**: `zsh serve.sh coat [port]`, default port 18788. A fresh clone has no versions, so the page starts empty. Press "做成能动的" once, or do the same from the command line:
 
@@ -143,6 +146,7 @@ The dress solver can be checked without a browser (Node 22 or later):
 
 ```bash
 node dress-workbench/tests/sim_check.mjs
+node coat-workbench/tests/sim_check.mjs fitted   # or flared, straight, suit
 ```
 
 `range_check.mjs <i> <n>` runs every slider at both ends, split into `n` parts; lines marked ✗ are failures.
