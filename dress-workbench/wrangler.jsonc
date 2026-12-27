@@ -1,0 +1,4 @@
+// Cloudflare 静态站：先 python3 build_site.py，再在本目录 wrangler deploy
+{ "name": "garment-workshop", "compatibility_date": "2026-12-01", "assets": { "directory": "../_site" },
+  "workers_dev": false, "preview_urls": false,
+  "routes": [{ "pattern": "dress.thought2x.com", "custom_domain": true }] }

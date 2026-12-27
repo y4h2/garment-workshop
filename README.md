@@ -2,6 +2,8 @@
 
 Clothes for 3D characters, made the way real clothes are made: draw flat pattern pieces, sew the edges together, let the cloth hang on a body. The result is a GLB with idle, walk and run that plays in three.js.
 
+**Try the dress page in your browser: https://dress.thought2x.com** (nothing to install)
+
 ![Dress example: standing, walking, running](examples/dress/preview.jpg)
 
 ![Coat example: standing, walking, running](examples/coat/preview.jpg)
@@ -22,7 +24,7 @@ Both are in [`examples/`](examples/), with moving pictures and the commands to r
 
 Times are from an Apple M5 Max.
 
-The interfaces, code comments and log messages are in Chinese. The coat page also has an English interface: add `?lang=en` to its address.
+Code comments and log messages are in Chinese, and so are both pages by default when you run them locally. The dress page also comes in English and Japanese (switch at the top right). The coat page has an English interface: add `?lang=en` to its address.
 
 ## What to install
 
@@ -93,6 +95,8 @@ pattern pieces → sewn onto the body → cloth simulated for idle, walk, run
 ## Run
 
 **Dress workbench**: `zsh serve.sh dress [port]`, default port 18787.
+
+**Dress page as a static site**: `python3 dress-workbench/build_site.py` (needs Pillow) writes `_site/`, which any static host can serve. It has everything except "make it move". The live page is deployed with `wrangler deploy` from `dress-workbench/`; change the name and domain in `wrangler.jsonc` to use your own.
 
 **Coat editor**: `zsh serve.sh coat [port]`, default port 18788. A fresh clone has no versions, so the page starts empty. Press "做成能动的" once, or do the same from the command line:
 

@@ -18,3 +18,5 @@ __pycache__/
 *.mp4
 *.log
 .DS_Store
+# packed static site
+/_site/
