@@ -20,4 +20,3 @@ __pycache__/
 .DS_Store
 # packed static site
 /_site/
-/_site-coat/

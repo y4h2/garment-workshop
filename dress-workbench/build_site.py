@@ -1,5 +1,5 @@
-"""把连衣裙页面打成纯静态网站（不用后台、不用 Blender）：python3 build_site.py [输出目录=../_site]   需要 Pillow（把身体贴图压成 WebP）"""
-import sys,os,io,json,shutil,struct
+"""把连衣裙页面（根目录）和大衣页面（coat/）打成一个纯静态网站（不用后台、不用 Blender）：python3 build_site.py [输出目录=../_site]   需要 Pillow（把身体贴图压成 WebP）"""
+import sys,os,io,json,shutil,struct,subprocess
 from PIL import Image
 D=os.path.dirname(os.path.abspath(__file__)); L=os.path.dirname(D); O=os.path.abspath(sys.argv[1]) if len(sys.argv)>1 else L+"/_site"
 os.makedirs(O,exist_ok=True)
@@ -20,4 +20,5 @@ for t in j["textures"]: t["extensions"]={"EXT_texture_webp":{"source":t.pop("sou
 for k in("extensionsUsed","extensionsRequired"): j[k]=j.get(k,[])+["EXT_texture_webp"]
 out+=b"\0"*(-len(out)%4); j["buffers"][0]["byteLength"]=len(out); J=json.dumps(j,separators=(",",":")).encode(); J+=b" "*(-len(J)%4)
 open(O+"/data/body.glb","wb").write(struct.pack("<4sII",b"glTF",2,28+len(J)+len(out))+struct.pack("<I4s",len(J),b"JSON")+J+struct.pack("<I4s",len(out),b"BIN\0")+out)
+subprocess.run([sys.executable,L+"/coat-workbench/build_site.py",O+"/coat"],check=True)
 print(O,round(sum(os.path.getsize(os.path.join(r,f)) for r,_,F in os.walk(O) for f in F)/1e6,1),"MB")

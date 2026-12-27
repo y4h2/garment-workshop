@@ -97,9 +97,9 @@ pattern pieces → sewn onto the body → cloth simulated for idle, walk, run
 
 **Dress workbench**: `zsh serve.sh dress [port]`, default port 18787.
 
-**Dress page as a static site**: `python3 dress-workbench/build_site.py` (needs Pillow) writes `_site/`, which any static host can serve. It has everything except "make it move". The live page is deployed with `wrangler deploy` from `dress-workbench/`; change the name and domain in `wrangler.jsonc` to use your own.
+**Both pages as a static site**: `python3 dress-workbench/build_site.py` (needs Pillow) writes `_site/`, which any static host can serve: the dress at the root, the coats under `coat/`, with a switch at the top left. It has everything except "make it move". The live page is deployed with `wrangler deploy` from `dress-workbench/`; change the name and domain in `wrangler.jsonc` to use your own.
 
-**Coat page**: `python3 coat-workbench/build_site.py` writes `_site-coat/`, also plain static files. `coat-workbench/make_data.sh <versions folder>` rebuilds its data from finished coats (needs Blender, Node and uv). Collar, pockets and buttons follow the cloth; they are not redrafted, and the figure only stands.
+**Coat page data**: `coat-workbench/make_data.sh <versions folder>` rebuilds its data from finished coats (needs Blender, Node and uv). Collar, pockets and buttons follow the cloth; they are not redrafted, and the figure only stands.
 
 **Coat editor**: `zsh serve.sh coat [port]`, default port 18788. A fresh clone has no versions, so the page starts empty. Press "做成能动的" once, or do the same from the command line:
 

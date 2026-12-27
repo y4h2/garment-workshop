@@ -4,6 +4,8 @@ const p=new URLSearchParams(location.search).get("lang"),auto=(navigator.languag
 export const LANG=Object.hasOwn(LANGS,p)?p:STATIC?auto:"zh";
 const M={
 "连衣裙工作台":["Princess-line dress workshop", "プリンセスラインのワンピース工房"],
+"连衣裙":["Dress", "ワンピース"],
+"大衣":["Coats", "コート"],
 "版型":["Fit", "サイズ"],
 "裁片":["Pattern", "型紙"],
 "图案":["Print", "柄"],
