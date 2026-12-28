@@ -1,14 +1,14 @@
 # 取循环：每段动作截一圈，和前一圈交叉淡化让首尾接上；布料换到胯部坐标
 import numpy as np
-import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import attach
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import attach,legs
 S=sys.argv[1]+"/"
 GN=[g for g in ("Shirt","Skirt","Sash","Belt","Band","Pants","Vest","Trim","Coat","Lining","Collar","Button") if g in np.load(S+"sim_run.npz")]; KEY="Coat" if "Coat" in GN else "Skirt" if "Skirt" in GN else "Pants" if "Pants" in GN else "Shirt"
 def cubic(A,t):
     i=int(np.floor(t)); f=t-i; g=lambda k:A[min(max(k,0),len(A)-1)]
     a,b,c,d=g(i-1),g(i),g(i+1),g(i+2)
     return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)))
-out={}
-for clip,step,kc in(("idle",3,1),("walk",1,2),("run",1,2)):
+out={}; WEAR="Coat" in GN and "Pants" in GN; LEGS=float(os.environ.get("LEGS","3.5")) if WEAR else 0        # 穿外套跑：两腿各外张几度；一圈存 64 个姿势，两腿擦过那一下在两帧之间，32 个不够密
+for clip,step,kc in(("idle",3,1),("walk",1,2),("run",.5 if WEAR else 1,2)):
     d=np.load(S+f"sim_{clip}.npz"); T=float(d["period"]); bones=list(d["bones"]); h=[b.split(":")[-1] for b in bones].index("Hips")
     rest=d["rest"].copy(); rest[:,:3,3]-=d["arm"][-1][:3,3]; hr=rest[h]; n=int(round(kc*T/step)); L=kc*T; Fl=len(d["pose"])
     M=np.einsum("ij,fjk->fik",hr,np.linalg.inv(d["pose"][:,h]))
@@ -29,5 +29,6 @@ for clip,step,kc in(("idle",3,1),("walk",1,2),("run",1,2)):
     for k in range(n):
         A=cubic(P,t0+k/n*L).copy(); U,_,Vt=np.linalg.svd(A[:,:3,:3]); A[:,:3,:3]=U@Vt; o.append(A)
     out[clip+"_pose"]=np.array(o); out[clip+"_T"]=L/24; d=dict(d); d["rest"]=rest
+    if clip=="run" and LEGS: out["run_pose"],out["run_Pants"]=legs.spread(out["run_pose"],out["run_Pants"],out["idle_Pants"][0],d["bones"],d["parents"],rest,d["arm"][-1],LEGS); print("[prep] 跑步两腿各外张",LEGS,"度")
     out["bones"]=d["bones"]; out["parents"]=d["parents"]; out["rest"]=d["rest"]
 np.savez(S+"loops.npz",**out)
