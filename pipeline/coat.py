@@ -8,18 +8,20 @@ coat.py — 敞开的长外套：单独一层布，套在已经模拟好的上�
 import bpy,bmesh,ast,os,sys,math,json,time,struct,numpy as np
 from mathutils import Vector,Matrix,Quaternion
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 from mathutils.geometry import delaunay_2d_cdt
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"lib")); import brc
 A=brc.args(dict(stage="sew",clip="run",frames=150,speed=0.06,inner1="",inner2="",out="",h=0.021,
   top=1.625,neck_w=0.082,neck_back=0.022,sp_x=0.232,slope=20.0,arm_depth=0.262,ua_x=0.312,waist_z=1.13,waist_in=0.012,hem_x=0.365,hem=0.52,lift=0.10,
   fx=0.022,button_z=1.16,vent=0.93,cb_in=0.010,cap_h=0.125,sleeve_len=0.565,cuff_w=0.150,apose=45.0,
-  mass=0.45,bend=14.0,col=0.006,sew_frames=16,settle=70,wind=0.0,hands=1,bdamp=0.8,air=1.0,col_dir="",ratio=0.42,fric=0.6,dist=0.005,dz=0.07,dz_s=0.0,self=1,ten=25.0,pin_sh=0.5,pin_sleeve=0.03,quality=12,canvas=0.0,hold=0.0,hold_hem=0.0,close=0,pit=.075,fdx=.004,baste=.60,sh_back=.020,vent_lap=0.0,front_drop=0.0,roll_in=0.0,pl=0.0,pl_in=.026,plb_in=.036,pl_fl=.040,pl_x=.135,plb_x=.105,pl_f=.42,plb_f=.45,pl_bk=.40,jk=0.0,cut=0.0,render=1,res=640))
+  mass=0.45,bend=14.0,col=0.006,sew_frames=16,settle=70,wind=0.0,hands=1,bdamp=0.8,air=1.0,col_dir="",ratio=0.42,fric=0.6,dist=0.005,dz=0.07,dz_s=0.0,self=1,ten=25.0,pin_sh=0.5,pin_sleeve=0.03,quality=12,canvas=0.0,hold=0.0,hold_hem=0.0,close=0,pit=.075,fdx=.004,baste=.60,sh_back=.020,vent_lap=0.0,front_drop=0.0,roll_in=0.0,pl=0.0,pl_in=.026,plb_in=.036,pl_fl=.040,pl_x=.135,plb_x=.105,pl_f=.42,plb_f=.45,pl_bk=.40,jk=0.0,db=0.0,lap=0.0,cut=0.0,render=1,res=640))
 src=open(os.path.join(HERE,"look.py")).read()                     # 借 look.py 里现成的裁片、缝合、蒙皮函数
 want={"V2","bez","plen","resample","mesh_panel","freeze","skin_to_rest","body_weights","body_part"}
 for n_ in ast.parse(src).body:
     if isinstance(n_,ast.FunctionDef) and n_.name in want: exec(compile(ast.Module([n_],[]),"look.py","exec"))
 A["col_out"]=A["col"]
 if A["jk"]: A["pl_f"],A["plb_f"]=.16,.24                             # 西服：剖缝从袖窿底附近下去，成“腋下片”，前胸不剖，留给驳头和手巾袋
+if A["db"]: A["button_z"]=1.215                                  # 双排扣：翻折线停在第一排扣子上面 3 cm
 if A["cut"]: A["baste"]=.99                                       # 圆摆：最下面那颗扣子以下两片是分开的，不疏缝
 SEW=A["stage"]=="sew"; clip="run" if SEW else A["clip"]; F=A["settle"] if SEW else A["frames"]; P=24
 bpy.ops.wm.open_mainfile(filepath=A["inner2"]+"/sewn_garment.blend"); sc=bpy.context.scene
@@ -61,14 +63,18 @@ if A["stage"]=="col":
         sc.frame_set(f); dg=bpy.context.evaluated_depsgraph_get(); e=body.evaluated_get(dg); me=e.to_mesh(); v=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get("co",v); W=np.array(e.matrix_world); v=v.reshape(-1,3)@W[:3,:3].T+W[:3,3]; e.to_mesh_clear()
         p=(v[BI]*BW[:,:,None]).sum(1); fn=np.cross(p[DT[:,1]]-p[DT[:,0]],p[DT[:,2]]-p[DT[:,0]]); n=np.stack([sum(np.bincount(DT[:,j],fn[:,k],len(p)) for j in range(3)) for k in range(3)],1)
         for _ in range(3): n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9); n=n+avg(n)
-        n/=np.linalg.norm(n,axis=1,keepdims=True); bv=BVHTree.FromPolygons(np.concatenate([X1[f-1],X2[f-1]]).tolist(),TT); o=np.zeros(len(p))
+        n/=np.linalg.norm(n,axis=1,keepdims=True); XA=np.concatenate([X1[f-1],X2[f-1]]).tolist(); bv=BVHTree.FromPolygons(XA,TT); o=np.zeros(len(p))
+        if f==1:                                                  # 袖子的面：离它最近的身体点在肘上 6 cm 以下。算躯干时不看这一截，不然垂下来的长袖小臂会被当成腰上的褶，把腰侧撑鼓
+            EL=min(abs((arm.matrix_world@x.head_local).x) for x in arm.data.bones if x.name.endswith("ForeArm"))-.06
+            kd=KDTree(len(p)); [kd.insert(Vector(q),i) for i,q in enumerate(p)]; kd.balance(); sl=np.array([abs(DV[kd.find(Vector(q))[1],0])>EL for q in X1[0]]); T1b=np.concatenate([T1[~sl[T1].any(1)],T2+X1.shape[1]]).tolist(); print("[col] 小臂袖子点 %d / %d 分界 %.3f"%(sl.sum(),len(sl),EL))
+        bt=BVHTree.FromPolygons(XA,T1b)
         for i in range(len(p)):
             dv=Vector(n[i]); h=bv.ray_cast(Vector(p[i]-n[i]*.004),dv,.085)
             if h[0] is not None and abs(h[1].dot(dv))>.35: o[i]=max(0,h[3]-.004)
             if TOR[i]:                                            # 躯干：上衣堆出来的褶要取最外面那层
                 b0=0.
                 for _ in range(5):
-                    h=bv.ray_cast(Vector(p[i]+n[i]*(b0+.0005)),dv,.12-b0)
+                    h=bt.ray_cast(Vector(p[i]+n[i]*(b0+.0005)),dv,.12-b0)
                     if h[0] is None: break
                     b0+=h[3]+.0005; o[i]=max(o[i],b0)
         for _ in range(4): o=np.maximum(o,avg(o[:,None])[:,0])
@@ -123,7 +129,7 @@ def cloth(o,frames,pin=None):
     k=c.collision_settings; k.collision_quality=4; k.distance_min=A['dist']; k.use_self_collision=bool(A['self']); k.self_distance_min=.006; k.self_friction=2
     c.point_cache.frame_start,c.point_cache.frame_end=1,frames; return c
 
-SZ=1.42; BTN=(1.125,1.010) if A["jk"] else (1.125,1.005,.885)                                    # 扣子高度（裁片坐标）；close = 扣上最上面几颗
+SZ=1.42; OV=max(0,-A["fx"]-.025); BTN=((1.185,1.075) if A["jk"] else (1.185,1.060,.935)) if A["db"] else (1.125,1.010) if A["jk"] else (1.125,1.005,.885)                                    # 扣子高度（裁片坐标）；close = 扣上最上面几颗
 if SEW:
     h=A["h"]; nw,top,sp,ua=A["neck_w"],A["top"],A["sp_x"],A["ua_x"]; zsp=top-(sp-nw)*math.tan(math.radians(A["slope"])); zua=zsp-A["arm_depth"]; zh=A["hem"]-A["lift"]; zw=A["waist_z"]
     def half(back):
@@ -185,7 +191,7 @@ if SEW:
         n_lo=round(na*A["pl_f" if key=="F" else "plb_f"]); (C_,oC),(D_,oD)=PL[key]; npl=n_of(C_["plC"],D_["plS"])
         for pan,o_,n_ in((C_,oC,na-n_lo),(D_,oD,n_lo)): add(key,pan,{**{k:n_of(pan[k]) for k in o_},**{k:cnt[k] for k in("side","sh") if k in o_},"arm":n_,**{k:npl for k in("plC","plS") if k in o_}},o_,to3d,out_y,off,sd,full=e,isl=PL[key])
     for sd in(1,-1):
-        add2("F",Fr,cF,oF,lambda p:Vector((sd*(p.x+A['fdx']),yf-(.03*max(0,min(1,(.10-p.x)/.05)) if sd>0 else 0),p.y+A['dz'])),-1,(.02,.02),sd); add2("B",Bk,cB,oB,lambda p:Vector((sd*(p.x+.002),yb+(.012*max(0,min(1,(.06-p.x)/.04))*max(0,min(1,(A["vent"]-.02-p.y)/.05)) if sd>0 and A["vent_lap"]>0 else 0),p.y+A['dz'])),1,(xB,.02),sd)
+        add2("F",Fr,cF,oF,lambda p:Vector((sd*(p.x+A['fdx']),yf-(.03*max(0,min(1,(.10+OV-p.x)/.05)) if sd>0 else 0),p.y+A['dz'])),-1,(.02,.02),sd); add2("B",Bk,cB,oB,lambda p:Vector((sd*(p.x+.002),yb+(.012*max(0,min(1,(.06-p.x)/.04))*max(0,min(1,(A["vent"]-.02-p.y)/.05)) if sd>0 and A["vent_lap"]>0 else 0),p.y+A['dz'])),1,(xB,.02),sd)
         def t3(p,y,half_w):
             u_=max(0,min(1,(p.x-ch)/(L-ch))); x,z=sd*(sp-.02+p.x),piv.z+.5*(half_w*(1-u_)+A["cuff_w"]*u_)-p.y; dx,dz=(x-piv.x*sd)*sd,z-piv.z; return Vector((sd*(piv.x+dx*math.cos(a)+dz*math.sin(a)),y,piv.z-dx*math.sin(a)+dz*math.cos(a)+A['dz_s']))
         add("SF",SF,cSF,oS,lambda p:t3(p,ay-.10,wF),-1,(xS,.02),sd); add("SB",SB,cSB,oS,lambda p:t3(p,ay+.10,wB),1,(xS,.34),sd)
@@ -223,13 +229,13 @@ if SEW:
     o_=lay["F"]["off"]; ul=c.data.uv_layers[0].data; pq={}
     for lp in c.data.loops:
         x_,z_=ul[lp.index].uv[0]*SZ-o_[0],ul[lp.index].uv[1]*SZ-o_[1]; g={q.group for q in c.data.vertices[lp.vertex_index].groups}; k=(gi["Left"] in g)-(gi["Right"] in g)
-        if k and x_<.16 and z_<1.26: pq[lp.vertex_index]=(k*x_,z_,k)
+        if k and x_<.16+OV and z_<A["button_z"]+.10: pq[lp.vertex_index]=(k*x_,z_,k)
     if A["fx"]<-.005:
         ix=np.array(list(pq)); U=np.array([pq[i] for i in ix]); X0=np.array([c.data.vertices[i].co for i in ix]); sm=lambda t:(lambda t:t*t*(3-2*t))(np.clip(t,0,1))
         for i,(u_,z_,k) in zip(ix,U):
-            t=float(sm((.10-abs(u_))/.05)*sm((1.21-z_)/.05))
+            t=float(sm((.10+OV-abs(u_))/.05)*sm((A["button_z"]+.05-z_)/.05))
             if t<=0: continue
-            d=U[:,:2]-[u_,z_]; w=np.exp(-(d[:,0]**2+(d[:,1]*.6)**2)/(2*.022**2)); M=np.c_[np.ones(len(d)),d]; p=np.linalg.solve(M.T@(w[:,None]*M),M.T@(w[:,None]*X0))[0]; p[1]-=k*.0045*float(sm((.05-abs(u_))/.03)); v=c.data.vertices[i]; v.co=v.co.lerp(Vector(p),t)
+            d=U[:,:2]-[u_,z_]; w=np.exp(-(d[:,0]**2+(d[:,1]*.6)**2)/(2*.022**2)); M=np.c_[np.ones(len(d)),d]; p=np.linalg.solve(M.T@(w[:,None]*M),M.T@(w[:,None]*X0))[0]; p[1]-=k*.0045*float(sm((.05+OV-abs(u_))/.03)); v=c.data.vertices[i]; v.co=v.co.lerp(Vector(p),t)
     # 归正缝线：肩缝拉直、肩头端往后挪 sh_back；袖窿理成顺的一圈；周围的布在原来的面上跟着匀过去
     if A["sh_back"]>=0:
         from mathutils.bvhtree import BVHTree
@@ -278,7 +284,7 @@ if SEW:
             if not A["pl"]: return x
             c_,s_=(float(np.interp(-z,[-p.y for p in P_],[p.x for p in P_])) for P_ in(Fr["plC"][::-1],Fr["plS"])); return x if x<=c_ else x-c_+s_
         ex_=dict(flap=[[[mx_(.105+.150*u,.965-.010*u-w),.965-.010*u-w] for w in np.linspace(0,.050,6)] for u in np.linspace(0,1,26)],breast=[[.108+.098*u,1.318+.014*u] for u in(0.,1.)]); pk=ex_["breast"]
-    json.dump(dict(size=SZ,panels=lay,pocket=pk,**ex_,A={k:v for k,v in A.items()}),open(A["out"]+"/layout_coat.json","w"))
+    json.dump(dict(size=SZ,panels=lay,pocket=pk,btn=BTN,**ex_,A={k:v for k,v in A.items()}),open(A["out"]+"/layout_coat.json","w"))
     if not A["render"]: c.modifiers.clear(); bpy.ops.wm.save_as_mainfile(filepath=A["out"]+"/coat_rest.blend"); sys.exit(0)
     brc.set_mat(c,brc.simple_mat("Camel",(.55,.33,.16,1),rough=.9)); brc.set_mat(IN[0],brc.simple_mat("Tee",(.8,.77,.7,1),rough=.9)); brc.set_mat(IN[1],brc.simple_mat("Jean",(.05,.09,.2,1),rough=.9)); brc.set_mat(body,brc.simple_mat("Skin",(.6,.45,.36,1),rough=.6))
     m=c.modifiers.new("Sub","SUBSURF"); m.levels=m.render_levels=1
@@ -311,7 +317,7 @@ for v,p in zip(c.data.vertices,R0):
     if ax>.27 and s>.12: w=max(w,A["pin_sleeve"])
     if any(g.group==gi["Cuff"] and g.weight>.5 for g in v.groups): w=max(w,A["pin_sleeve"]*3)
     if A["hold"]: w=max(w,A["hold"]+(A["hold_hem"]-A["hold"])*ss((1.16-p[2])/.30))                                   # 定型：全衬把整件撑回原来的形状（Blender 里实际力度 = 权重的 4 次方）
-    if A["close"] and BC is not None and any(g.group in(gi["Left"],gi["Right"]) for g in v.groups): w=max(w,.80*math.exp(-min(((p-(BC[0]+(BC[int(A["close"])-1]-BC[0])*t_))[[0,2]]**2).sum() for t_ in np.linspace(0,1,12))/.045**2))      # 扣着的扣子：两层在这里不分开
+    if A["close"] and BC is not None and any(g.group in(gi["Left"],gi["Right"]) for g in v.groups): w=max(w,.80*math.exp(-min(((np.array([math.copysign(max(0,ax-OV),p[0]),p[1],p[2]])-(BC[0]+(BC[int(A["close"])-1]-BC[0])*t_))[[0,2]]**2).sum() for t_ in np.linspace(0,1,12))/.045**2))      # 扣着的扣子：两层在这里不分开
     if w>.002: pin.add([v.index],w,"REPLACE")
 k=cloth(c,F,"Pin").settings
 if A["canvas"]>A["bend"]:                                          # 硬衬：前襟+胸口、肩头、下摆和袖口折边比面料硬

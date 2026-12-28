@@ -32,7 +32,8 @@ def clean(p,base):
             if q["k"] in n: v=float(n[q["k"]]); assert np.isfinite(v),q["k"]; d[q["k"]]=round(min(q["max"],max(q["min"],v)),4)
         if "color" in n: assert re.fullmatch(r"#[0-9a-fA-F]{6}",str(n["color"])),"color"; d["color"]=n["color"]
         o[g]=d
-    c=o["coat"]; c["vent"]=max(c["vent"],162.5-c["hem"]-10+6); c["close"]=min(c["close"],2) if c["jk"] else c["close"]; t=o["shirt"]; t["cuff_w"]=max(t["cuff_w"],round(20+max(0,56-t["sleeve_len"])*.55,1))      # 袖子越短，袖口要套住的胳膊越粗
+    c=o["coat"]; c["vent"]=max(c["vent"],162.5-c["hem"]-10+6); c["close"]=min(c["close"],2) if c["jk"] else c["close"]; c["fx"]=max(c["fx"],6) if c["db"] else min(c["fx"],5); c["cut"]=0 if c["db"] else c["cut"];      # 双排扣要够宽才放得下两列，前摆是方的
+    t=o["shirt"]; t["cuff_w"]=max(t["cuff_w"],round(20+max(0,56-t["sleeve_len"])*.55,1))      # 袖子越短，袖口要套住的胳膊越粗
     o["wear"]=bool(p.get("wear",base.get("wear",True))); return o
 def inner(g,p): return {q["k"]:(p[g][q["k"]]-q["b"])/q["a"] for q in CF[g]}
 def key(g,p): return g+"-"+hashlib.sha1(json.dumps({k:round(float(v),6) for k,v in inner(g,p).items() if k not in("amp","tr")},sort_keys=True).encode()).hexdigest()[:10]

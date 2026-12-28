@@ -36,7 +36,7 @@ for k,p in lay["panels"].items():
         elif e in("hem","front","cuff","vent","roll"): s_=.0060; col*=(1-.16*g(d-s_,.0010))[...,None]; H-=.0005*g(d-s_,.0016); col*=(1+.05*g(d,.002))[...,None]
 # 扣眼（左前片也会有，和扣子同高）和袋口阴影
 F=lay["panels"]["F"]; fo=np.array(F["off"]); fx=lay["A"]["fx"]
-for z in((1.125,1.010) if JK else (1.125,1.005,.885)): d=dist([fo+[fx+.012,z],fo+[fx+.034,z]]); col*=(1-.55*g(d,.0010)-.18*g(d,.0032))[...,None]; H+=.0005*g(d-.0022,.0010)
+for z in lay.get("btn") or ((1.125,1.010) if JK else (1.125,1.005,.885)): d=dist([fo+[fx+.012,z],fo+[fx+.034,z]]); col*=(1-.55*g(d,.0010)-.18*g(d,.0032))[...,None]; H+=.0005*g(d-.0022,.0010)
 pk=lay.get("pocket",[[.120,.985],[.270,.963]]); d=dist([fo+np.array(q) for q in pk]); col*=(1-.45*g(d,.004))[...,None]
 if "flap" in lay:
     t_=[np.array(r[0]) for r in lay["flap"]]

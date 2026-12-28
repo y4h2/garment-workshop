@@ -81,7 +81,7 @@ def shell(rows,flip,sd,up=None,th=.0045,lo=.0030,tile=.35,panel="F",pillow=.0015
 f_=PN["F"]["edges"]; b_=PN["B"]["edges"]; roll=np.array(f_["roll"]); nk=np.array(b_["neck"])           # roll：领侧点 → 扣位
 def along(P,t): P=np.asarray(P,float); l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; t=np.asarray(t)*l[-1]; return np.stack([np.interp(t,l,P[:,k]) for k in(0,1)],1)
 rolx=lambda z:np.interp(z,roll[::-1,1],roll[::-1,0]); bz=lambda p,n:np.array([(1-t)**3*np.array(p[0])+3*(1-t)**2*t*np.array(p[1])+3*(1-t)*t*t*np.array(p[2])+t**3*np.array(p[3]) for t in np.linspace(0,1,n)])
-zG=1.545; Gp=np.array([rolx(zG),zG]); Np=Gp+[.056,-.043]; Tp=Np+[.048,.010]; Cp=Np+[.030,.036]; Bp=roll[-1]; nw,top=roll[0]; sh=np.array(f_["sh"]); shd=(sh[0]-sh[-1]); shd/=np.linalg.norm(shd); Sf=roll[0]+shd*.054; bS=np.array(b_["sh"]); bS=bS[-1]+(bS[0]-bS[-1])/np.linalg.norm(bS[0]-bS[-1])*.054; bC=np.array([0,nk[-1][1]-.036])
+PK=bool(A.get("lap")); zG=1.515 if PK else 1.545; Gp=np.array([rolx(zG),zG]); Np=Gp+([.050,-.048] if PK else [.056,-.043]); Tp=Np+([.072,.020] if PK else [.048,.010]); Cp=Np+([.038,.027] if PK else [.030,.036]); Bp=roll[-1]; nw,top=roll[0]; sh=np.array(f_["sh"]); shd=(sh[0]-sh[-1]); shd/=np.linalg.norm(shd); Sf=roll[0]+shd*.054; bS=np.array(b_["sh"]); bS=bS[-1]+(bS[0]-bS[-1])/np.linalg.norm(bS[0]-bS[-1])*.054; bC=np.array([0,nk[-1][1]-.036])
 _c=np.load(f"{C}/col_{clip}.npz"); _i=np.load(f"{I}/sim_{clip}.npz")["Shirt"][0]; _t=np.load(f"{I}/topo_Shirt.npz")["tri"]; NKV=np.concatenate([_c["X"][0],_i]); NKT=np.concatenate([_c["tri"],_t+len(_c["X"][0])]); NK=BVHTree.FromPolygons(NKV.tolist(),NKT.tolist())
 def lean(p,h):                                                     # 从翻折线高度往脖子中轴看，最近的东西有多远
     q=np.array([0,NECK[1],p[2]+h]); v=q-(p+[0,0,h]); v[2]=0; v/=np.linalg.norm(v)+1e-9; o=[]
@@ -94,7 +94,7 @@ ENDS=[]; nc=11; tt=np.linspace(0,1,nc)[None,:,None]; lin=lambda a,b:a[:,None]*(1
 for sd in(1,-1):
     fl=sd<0
     # 驳头
-    out=np.r_[bz((Bp,Bp+[.030,.075],Tp+[-.012,-.130],Tp),30),along([Tp,Np],np.linspace(0,1,8))[1:]]; zi=np.r_[np.linspace(Bp[1],1.52,30),np.linspace(1.52,zG,8)[1:]]; inn=np.stack([rolx(zi),zi],1); inn[-1]=Gp
+    out=np.r_[bz((Bp,Bp+(Tp-Bp)/3+[.016,-.014],Tp+(Bp-Tp)/3+[.012,-.010],Tp) if PK else (Bp,Bp+[.030,.075],Tp+[-.012,-.130],Tp),30),along([Tp,Np],np.linspace(0,1,8))[1:]]; zi=np.r_[np.linspace(Bp[1],zG-.025,30),np.linspace(zG-.025,zG,8)[1:]]; inn=np.stack([rolx(zi),zi],1); inn[-1]=Gp
     shell(lin(inn,out),fl,sd,pillow=.002)
     # 翻领：前段在前片上，过了肩缝到后片
     o1=np.r_[along([Np,Cp],np.linspace(0,1,6)),bz((Cp,Cp+[.004,.022],Sf+[.010,-.020],Sf),14)[1:]]; z1=np.linspace(zG,top,len(o1)); i1=np.stack([rolx(z1),z1],1); i1[-1]=roll[0]
@@ -122,8 +122,11 @@ def button(panel,sd,q,r):
     t,w=bind(panel,sd,[q]); p=base(t,w)[0]; g=group(p); n=(VN[0][tri[t[0]]]*w[0][:,None]).sum(0); n/=np.linalg.norm(n); e1=np.cross(n,[0,0,1.]); e1/=np.linalg.norm(e1); e2=np.cross(n,e1); prof=[(1.,.000),(1.,.0028),(.88,.0040),(.72,.0032),(0.,.0030)]; S_=20; ids=[]
     for rr,h_ in prof: off=np.array([(e1*np.cos(2*np.pi*k/S_)+e2*np.sin(2*np.pi*k/S_))*rr*r+n*(h_*r/.0115+TH/2+.0005) for k in range(S_)]); ids.append(verts(panel,sd,np.repeat([q],S_,0),0.,off,np.full(S_,g)))
     U=np.array([[(.5+.5*rr*np.cos(2*np.pi*k/S_),.5+.5*rr*np.sin(2*np.pi*k/S_)) for k in range(S_)] for rr,_ in prof]); st=len(CT); ii=np.array(ids); ii=np.c_[ii,ii[:,:1]]; UU=np.concatenate([U,U[:,:1]],1); grid(ii,UU,False)
-CL=int(A.get("close",0)); BZ=(1.125,1.010) if A.get("jk") else (1.125,1.005,.885)
-for i,z in enumerate(BZ): button("F",1 if i<CL else -1,(A["fx"]+.024,z),.0125)      # 扣着的扣子从左片的扣眼里露出来
+CL=int(A.get("close",0)); DB=bool(A.get("db")); BZ=lay.get("btn") or ((1.125,1.010) if A.get("jk") else (1.125,1.005,.885))
+if DB:
+    for i,z in enumerate(BZ): button("F",*((1,(A["fx"]+.022,z)) if i<CL else (-1,(-A["fx"]-.022,z))),.0125); button("F",1,(-A["fx"]-.022,z),.0125)      # 双排：一排真扣，一排装饰扣，左右对称
+else:
+  for i,z in enumerate(BZ): button("F",1 if i<CL else -1,(A["fx"]+.024,z),.0125)      # 扣着的扣子从左片的扣眼里露出来
 Ls=A["sleeve_len"]
 for sd in(1,-1):
     for i in range(4 if A.get("jk") else 3): button("SB",sd,(Ls-.030-(.0165 if A.get("jk") else .021)*i,.048),.0074 if A.get("jk") else .0080)
@@ -161,7 +164,7 @@ if clip=="idle":
     ti=tri[T_[:nC]]; tw=W_[:nC].copy(); bi["Collar"]=(ti,tw,np.concatenate(ENDS[0]),np.concatenate(ENDS[1])); bi["Button"]=(tri[T_[nC:]],W_[nC:]); one=np.array([1.,0,0]); q=np.arange(N); bi["Lining"]=(np.repeat(q[:,None],3,1),np.tile(one,(N,1))); q=np.r_[q,used]; bi["Coat"]=(np.repeat(q[:,None],3,1),np.tile(one,(len(q),1)))
     for g,b in bi.items(): np.savez(f"{O}/bind_{g}.npz",i=b[0],w=b[1],ea=b[2] if len(b)>2 else [],eb=b[3] if len(b)>2 else [])
     if CL:                                                         # 扣着时，压在左片底下的那条右片不画：压成骨骼动画后两层会互相戳
-        def under(p,sd): return (sd<0)&(p[:,0]<-np.where(p[:,1]>Bp[1],rolx(p[:,1]),Bp[0])-.012)&(p[:,1]>BZ[CL-1]-.01)
+        def under(p,sd): return (sd<0)&(p[:,0]<-np.where(p[:,1]>Bp[1],rolx(p[:,1]),Bp[0])-.012-(.045 if A.get("db") else .026)*np.clip((p[:,1]-Bp[1]+.02)/.05,0,1))&(p[:,1]>BZ[CL-1]-.01)
         Fo=np.array(PN["F"]["off"]); isF=own=="F"; k=np.zeros(len(tri),bool); k[isF]=under(cu[isF]-Fo,sx[isF]); vk=np.zeros(N,bool); vk[tri[k]]=True; vq=np.ones(N,bool); vq[tri[~k]]=False; rk=vq[e].any(1)
         ck=np.r_[k,rk,rk]; bp=np.einsum("vki,vk->vi",uv[T_[:nC]]*SZ,W_[:nC])-Fo; cv=(own[T_[:nC]]=="F")&under(bp,sx[T_[:nC]]); lk=cv[colT].all(1); print("[post] 叠门底下不画的面",int(ck.sum()),int(lk.sum()))
         KEEP={"Coat":~ck,"Lining":~k,"Collar":~lk}
