@@ -4,7 +4,7 @@ from PIL import Image
 D=os.path.dirname(os.path.abspath(__file__)); L=os.path.dirname(D); O=os.path.abspath(sys.argv[1]) if len(sys.argv)>1 else L+"/_site"
 os.makedirs(O,exist_ok=True)
 for d in("vendor","data","art"): os.makedirs(f"{O}/{d}",exist_ok=True)
-for f in("app.js","draft.js","sim.js","i18n.js","data/sdf.bin","data/sdf.json"): shutil.copy(f"{D}/{f}",f"{O}/{f}")
+for f in("nav.js","nav.css","fit.js","fitui.js","app.js","draft.js","sim.js","i18n.js","data/sdf.bin","data/sdf.json"): shutil.copy(f"{D}/{f}",f"{O}/{f}")
 for f in os.listdir(D+"/art"): shutil.copy(f"{D}/art/{f}",f"{O}/art/{f}")
 for f in os.listdir(L+"/vendor/three"): shutil.copy(f"{L}/vendor/three/{f}",f"{O}/vendor/{f}")
 shutil.copy(L+"/examples/dress/example.json",O+"/example.json"); shutil.copy(L+"/LICENSE",O+"/LICENSE"); shutil.copy(L+"/THIRD_PARTY.md",O+"/THIRD_PARTY.md")
@@ -21,4 +21,9 @@ for k in("extensionsUsed","extensionsRequired"): j[k]=j.get(k,[])+["EXT_texture_
 out+=b"\0"*(-len(out)%4); j["buffers"][0]["byteLength"]=len(out); J=json.dumps(j,separators=(",",":")).encode(); J+=b" "*(-len(J)%4)
 open(O+"/data/body.glb","wb").write(struct.pack("<4sII",b"glTF",2,28+len(J)+len(out))+struct.pack("<I4s",len(J),b"JSON")+J+struct.pack("<I4s",len(out),b"BIN\0")+out)
 subprocess.run([sys.executable,L+"/coat-workbench/build_site.py",O+"/coat"],check=True)
+# 代码文件的网址带上版本号，更新网站以后浏览器不会拿缓存里的旧代码配新网页
+import hashlib,re
+C=[f"{O}/{d}{f}" for d in("","coat/") for f in("index.html","app.js","draft.js","sim.js","cloth.js","i18n.js","nav.js","nav.css","fit.js","fitui.js") if os.path.exists(f"{O}/{d}{f}")]; ver=hashlib.sha256(b"".join(open(p,"rb").read() for p in C)).hexdigest()[:10]
+for p in C:
+    s=open(p).read(); open(p,"w").write(re.sub(r'((?:from\s*|src=|href=|import\()"\.\.?/(?:app|draft|sim|cloth|i18n|nav|fit|fitui)\.(?:js|css))"',lambda m:f'{m[1]}?v={ver}"',s))
 print(O,round(sum(os.path.getsize(os.path.join(r,f)) for r,_,F in os.walk(O) for f in F)/1e6,1),"MB")

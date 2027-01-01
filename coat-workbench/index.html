@@ -2,25 +2,25 @@
 <style>
 :root{--ink:#26241f;--mut:#6f6a60;--line:#dedad2;--bg:#f3f1ec;--card:#fff;--on:#5b3f2a}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,"PingFang SC",sans-serif}
-#app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr) 324px;grid-template-rows:minmax(0,1fr)}
+#app{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr) 324px;grid-template-rows:minmax(0,1fr)}
 #v3{position:relative;background:#cfcac1;min-width:0}#v3 canvas{display:block;touch-action:none}
-#v2{position:relative;display:flex;flex-direction:column;border-left:1px solid var(--line);background:#fbfaf7;min-width:0}#v2 svg{width:100%;flex:1;min-height:0;display:block;touch-action:none}
+#v2{position:relative;display:flex;flex-direction:column;border-left:1px solid var(--line);background:#fbfaf7;min-width:0}#v2 canvas{position:absolute;inset:0;width:100%;height:100%}#v2 svg{position:relative;width:100%;flex:1;min-height:0;display:block;touch-action:none}
 #side{border-left:1px solid var(--line);background:var(--card);overflow:auto;padding:14px 16px 24px}
 h1{font-size:16px;margin:0 0 2px}a{color:var(--on)}.sub{color:var(--mut);font-size:12.5px;margin:0 0 12px}h2{font-size:13px;margin:18px 0 6px;color:var(--mut);font-weight:600}
-#lang{position:absolute;right:10px;top:10px;z-index:2;display:flex;background:#ffffffd9;border-radius:8px;overflow:hidden}#lang a{padding:8px 11px;font-size:13px;text-decoration:none}#lang a[aria-current],#kind a[aria-current]{background:var(--on);color:#fff}#kind{position:absolute;left:10px;top:10px;z-index:2;display:flex;background:#ffffffd9;border-radius:8px;overflow:hidden}#kind:empty{display:none}#kind a{padding:8px 11px;font-size:13px;text-decoration:none}#kind:not(:empty)~#tip{top:58px}
+
 .row{display:grid;grid-template-columns:96px 1fr 62px;align-items:center;gap:8px;min-height:32px}.row input{width:100%;accent-color:var(--on)}.row output{text-align:right;font-variant-numeric:tabular-nums}
 button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:9px 13px;cursor:pointer}button.on{background:var(--on);border-color:var(--on);color:#fff}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--on);outline-offset:2px}
-.btns{display:flex;flex-wrap:wrap;gap:8px}#pre{display:grid;grid-template-columns:1fr 1fr;gap:8px}#sw button{width:36px;height:36px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}#sw button.on{box-shadow:0 0 0 2px var(--on)}#sw input{width:36px;height:36px;padding:0;border:0;background:none}
+.btns{display:flex;flex-wrap:wrap;gap:8px}#pre{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opt{display:grid;grid-template-columns:64px 1fr 1fr;align-items:center;gap:8px;margin-top:8px}.opt button{padding:9px 6px}#sw button{width:36px;height:36px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}#sw button.on{box-shadow:0 0 0 2px var(--on)}#sw input{width:36px;height:36px;padding:0;border:0;background:none}
 #size{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:12.5px;color:var(--mut)}#size b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 #tip:empty{display:none}#hint{padding:8px 14px 10px;font-size:12.5px;color:var(--mut)}#tip{position:absolute;left:12px;background:#ffffffd9;border-radius:8px;padding:5px 10px;font-size:12.5px;pointer-events:none}#tip{top:12px}
 #tabs{display:none}.pc{stroke:#39332b;stroke-width:.0035;stroke-linejoin:round}.old{fill:none;stroke:#a08c78;stroke-width:.003;stroke-dasharray:.014 .01}.nm{font-size:.034px;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#0006;stroke-width:.008px}.h{fill:#fff;stroke:var(--on);cursor:grab}.h:hover{fill:#f1e2d2}
-@media(max-width:900px){#lang a,#kind a{padding:6px 8px;font-size:12px}#app{grid-template-columns:minmax(0,1fr);grid-template-rows:52dvh auto minmax(0,1fr)}#v2,#side{border-left:0;grid-row:3;grid-column:1}#tabs{display:flex;border-block:1px solid var(--line);background:#fff}#tabs button{flex:1;border:0;border-radius:0;padding:11px 0}#app[data-t="p"] #v2{display:none}#app[data-t="f"] #side{display:none}.row{min-height:40px}}
-</style></head><body><div id="app" data-t="p">
-<div id="v3"><nav id="kind"></nav><nav id="lang"></nav><div id="tip"></div></div>
+@media(max-width:900px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:46dvh auto minmax(0,1fr)}#v2,#side{border-left:0;grid-row:3;grid-column:1}#tabs{display:flex;border-block:1px solid var(--line);background:#fff}#tabs button{flex:1;border:0;border-radius:0;padding:11px 0}#app[data-t="p"] #v2{display:none}#app[data-t="f"] #side{display:none}.row{min-height:40px}}
+</style><link rel="stylesheet" href="../nav.css"></head><body><header id="nav"></header><div id="app" data-t="p">
+<div id="v3"><div id="tip"></div></div>
 <div id="tabs"><button data-t="p" class="on">版型</button><button data-t="f">裁片</button></div>
 <div id="v2"><svg xmlns="http://www.w3.org/2000/svg"></svg><div id="hint">拖圆点改版型，虚线是原来的样子</div></div>
-<div id="side"><h1>大衣工作台</h1><p class="sub">拖滑条或裁片上的圆点，大衣马上跟着变</p><h2>从哪件开始</h2><div id="pre"></div><div id="sl"></div>
+<div id="side"><h1 id="name"></h1><p class="sub">拖滑条或裁片上的圆点，衣服马上跟着变</p><div id="opt"></div><div id="sl"></div>
 <h2>成衣尺寸（cm）</h2><div id="size"></div><h2>布料</h2><div class="btns" id="sw"></div><div id="cl"></div>
-<h2>完成</h2><div class="btns"><button id="reset">恢复原样</button><button id="again">重新穿一遍</button><button id="link">复制链接</button><button id="pic">存成图片</button></div><p class="sub" id="msg" role="status" style="margin-top:8px;overflow-wrap:anywhere"></p><p class="sub"><a href="https://github.com/y4h2/garment-workshop" target="_blank" rel="noopener">代码</a></p></div></div>
+<h2>完成</h2><div class="btns"><button id="reset">恢复原样</button><button id="again">重新穿一遍</button><button id="pic">存成图片</button></div><p class="sub" id="msg" role="status" style="margin-top:8px;overflow-wrap:anywhere"></p><p class="sub codelink"><a href="https://github.com/y4h2/garment-workshop" target="_blank" rel="noopener">代码</a></p></div></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script><script type="module" src="./app.js"></script></body></html>

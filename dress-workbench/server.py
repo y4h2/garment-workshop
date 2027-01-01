@@ -1,7 +1,7 @@
 """连衣裙工作台后台：发网页，并把网页交来的裁片跑成能动的 GLB。只监听 127.0.0.1。  python3.13 -I server.py [端口=18787]"""
 import sys,os,json,re,time,base64,shutil,subprocess,threading,http.server,urllib.parse
 D=os.path.dirname(os.path.abspath(__file__)); L=os.path.dirname(D); S=L+"/pipeline"; OUT=D+"/out"; RUN=D+"/.work"; PY=sys.executable; B=os.environ.get("BLENDER","/Applications/Blender.app/Contents/MacOS/Blender"); os.makedirs(OUT,exist_ok=True)
-ST=dict(busy=False,stage="",t0=0,sec=0,error="",id=""); LOCK=threading.Lock(); TYPES=dict(html="text/html; charset=utf-8",js="text/javascript",json="application/json",bin="application/octet-stream",glb="model/gltf-binary",jpg="image/jpeg",png="image/png")
+ST=dict(busy=False,stage="",t0=0,sec=0,error="",id=""); LOCK=threading.Lock(); TYPES=dict(html="text/html; charset=utf-8",js="text/javascript",css="text/css; charset=utf-8",json="application/json",bin="application/octet-stream",glb="model/gltf-binary",jpg="image/jpeg",png="image/png")
 def go(jobs,env={}):
     P=[(n,subprocess.Popen(c,stdout=open(f"{RUN}/{n}.log","w"),stderr=subprocess.STDOUT,env={**os.environ,**env},cwd="/")) for n,c in jobs]
     for n,p in P: p.wait()
@@ -34,7 +34,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if p=="/example.json": return s.out(open(L+"/examples/dress/example.json","rb").read(),TYPES["json"])
             m=re.fullmatch(r"/v/([\w-]+\.glb)",p,re.A)
             if m: return s.out(open(f"{OUT}/{m[1]}","rb").read(),TYPES["glb"])
-            m=re.fullmatch(r"/(index\.html|(?:app|draft|sim|i18n)\.js|vendor/[\w.]+\.js|data/(?:sdf\.bin|sdf\.json|body\.glb)|art/\w+\.jpg|)",p,re.A)
+            m=re.fullmatch(r"/(index\.html|(?:app|draft|sim|i18n|nav|fit|fitui)\.js|nav\.css|vendor/[\w.]+\.js|data/(?:sdf\.bin|sdf\.json|body\.glb)|art/\w+\.jpg|)",p,re.A)
             if m: f=m[1] or "index.html"; return s.out(open(f"{L}/vendor/three/{f[7:]}" if f.startswith("vendor/") else f"{D}/{f}","rb").read(),TYPES[f.rsplit(".",1)[1]])
         except FileNotFoundError: pass
         except (BrokenPipeError,ConnectionResetError): return
@@ -49,4 +49,5 @@ class H(http.server.BaseHTTPRequestHandler):
             if ST["busy"]: return s.out(dict(error="上一件还在做"),code=409)
             vid=time.strftime("%m%d-%H%M%S"); ST.update(busy=True,stage="准备",t0=time.time(),error="",id=""); threading.Thread(target=make,args=(q,vid),daemon=True).start()
         s.out(dict(ok=True,id=vid))
-if __name__=="__main__": http.server.ThreadingHTTPServer(("127.0.0.1",int(sys.argv[1]) if len(sys.argv)>1 else 18787),H).serve_forever()
+class S(http.server.ThreadingHTTPServer): request_queue_size=128
+if __name__=="__main__": S(("127.0.0.1",int(sys.argv[1]) if len(sys.argv)>1 else 18787),H).serve_forever()

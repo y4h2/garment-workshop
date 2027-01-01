@@ -1,11 +1,11 @@
 // 外套版型（和 pipeline/coat.py 同一套公式）。单位米；片内 x=0 是中线，y 是站着时离地的高度。q 用页面上看到的数（cm、°）
 export const K={sp_x:200,slope:1,ua_x:400,waist_in:100,hem_x:400,hem:-100,cut:100,vent:100,vent_lap:100,front_drop:100,roll_in:100,fx:-100,pl_in:100,plb_in:100,pl_fl:100,pl_x:100,plb_x:100,arm_depth:100,cap_h:100,sleeve_len:100,cuff_w:200};
-const inner=q=>{const a={jk:q.jk||0,pl:q.pl||0};for(const k in K)a[k]=k=="hem"?(162.5-q.hem)/100:(q[k]??0)/K[k];return a};
+const inner=q=>{const a={jk:q.jk||0,pl:q.pl||0,db:q.db||0};for(const k in K)a[k]=k=="hem"?(162.5-q.hem)/100:(q[k]??0)/K[k];return a};
 export const plen=P=>{let s=0;for(let i=1;i<P.length;i++)s+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return s};
 const bez=(a,b,c,d,n=48)=>Array.from({length:n+1},(_,i)=>{const t=i/n,u=1-t;return[0,1].map(j=>u**3*a[j]+3*u*u*t*b[j]+3*u*t*t*c[j]+t**3*d[j])}),lin=(a,b,n=24)=>Array.from({length:n+1},(_,i)=>[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]);
 export function resample(P,n){const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const o=[];let j=0;for(let k=0;k<=n;k++){const s=c.at(-1)*k/n;while(j<c.length-2&&c[j+1]<s)j++;const d=c[j+1]-c[j],t=d?(s-c[j])/d:0;o.push([P[j][0]+(P[j+1][0]-P[j][0])*t,P[j][1]+(P[j+1][1]-P[j][1])*t])}return o}
 export function draft(q){
- const a=inner(q),nw=.082,top=1.625,sp=a.sp_x,ua=a.ua_x,zsp=top-(sp-nw)*Math.tan(a.slope*Math.PI/180),zua=zsp-a.arm_depth,zh=a.hem-.10,zw=1.13,bz=1.16,pan={},full={};
+ const a=inner(q),nw=.082,top=1.625,sp=a.sp_x,ua=a.ua_x,zsp=top-(sp-nw)*Math.tan(a.slope*Math.PI/180),zua=zsp-a.arm_depth,zh=a.hem-.10,zw=1.13,bz=a.db>.5?1.215:1.16,pan={},full={};
  const half=bk=>{const k=bk?-.004:.010,cbi=.010+.25*Math.max(0,a.waist_in-.012),s=Array.from({length:41},(_,i)=>{const t=i/40,z=zh+(zua-zh)*t;return[a.hem_x+(ua-a.hem_x)*t-a.waist_in*Math.exp(-(((z-zw)/.12)**2)),z]}),e={side:s,arm:bez(s[40],[ua-.05-k,zua],[sp+.002-k,zsp-.45*a.arm_depth],[sp,zsp]),sh:[[sp,zsp],[nw,top]]};
   if(bk){const n=top-.022;e.neck=bez([nw,top],[nw*.8,n],[nw*.5,n],[0,n]);e.cb=Array.from({length:30},(_,i)=>{const z=n+(a.vent-n)*i/29;return i?[cbi*Math.exp(-(((z-zw)/.13)**2)),z]:[0,n]});const vl=a.vent_lap;e.vent=vl>0?[e.cb[29],[-vl,a.vent-.03],[-vl,zh]]:[e.cb[29],[0,zh]];e.hem=lin([-vl,zh],s[0])}
   else{const ri=a.roll_in,mx=(p,t)=>[p[0]+((nw+(a.fx-nw)*t)-p[0])*ri,p[1]+((top+(bz-top)*t)-p[1])*ri],fd=a.front_drop,cu=a.cut,zc=(a.jk>.5?1.010:.885)-.02,x0=a.fx+cu;e.roll=bez([nw,top],mx([nw-.002,top-.13],1/3),mx([a.fx+.030,bz+.14],2/3),[a.fx,bz]);

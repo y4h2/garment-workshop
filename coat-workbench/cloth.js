@@ -1,7 +1,7 @@
 // 外套的实时布料。起点是 Blender 做好的站姿；改版型 = 按裁片上的比例改每条边的原长，布自己找新的平衡。
 import {draft,seams,resample,plen} from "./draft.js";
 const hyp=Math.hypot;
-export const cfg={H:.028,sub:14,bend:.5,g:9.8,vis:.10,damp:3.5};
+export const cfg={tack:1e-6,H:.028,sub:14,bend:.5,g:9.8,vis:.10,damp:3.5};
 function delaunay(P){const n=P.length,pts=P.concat([[-50,-50],[50,-50],[0,80]]);let T=[mk(n,n+1,n+2)];
  function mk(a,b,c){const[ax,ay]=pts[a],[bx,by]=pts[b],[cx,cy]=pts[c],d=2*(ax*(by-cy)+bx*(cy-ay)+cx*(ay-by)),A=ax*ax+ay*ay,B=bx*bx+by*by,C=cx*cx+cy*cy,x=(A*(by-cy)+B*(cy-ay)+C*(ay-by))/d,y=(A*(cx-bx)+B*(ax-cx)+C*(bx-ax))/d;return{a,b,c,x,y,r:(ax-x)**2+(ay-y)**2}}
  for(let i=0;i<n;i++){const p=pts[i],E=new Map,K=[];for(const t of T){if((p[0]-t.x)**2+(p[1]-t.y)**2<t.r*(1-1e-12)){for(const[u,v]of[[t.a,t.b],[t.b,t.c],[t.c,t.a]]){const k=v*1e5+u;E.has(k)?E.delete(k):E.set(u*1e5+v,[u,v])}}else K.push(t)}T=K;for(const[u,v]of E.values())T.push(mk(u,v,i))}
@@ -46,7 +46,7 @@ export class Coat{
  step(dt=1/60){const X=this.x,P=this.px,V=this.v,M=this.map,n=this.N,h=dt/cfg.sub,al=2e-8/(h*h),be=Math.pow(10,-4.6-2.4*cfg.bend)/(h*h),da=Math.exp(-h*cfg.damp),g=[0,0,0];this.t+=dt;
   for(let s=0;s<cfg.sub;s++){
    for(let i=0;i<n;i++){if(M[i]!=i)continue;const j=3*i;for(let k=0;k<3;k++){V[j+k]*=da;P[j+k]=X[j+k]}V[j+1]-=cfg.g*h;const sp=hyp(V[j],V[j+1],V[j+2]);if(sp>3){const q=3/sp;V[j]*=q;V[j+1]*=q;V[j+2]*=q}X[j]+=V[j]*h;X[j+1]+=V[j+1]*h;X[j+2]+=V[j+2]*h}
-   for(let pass=0;pass<3;pass++){const A=pass==0?this.ba:pass==1?this.ta:this.ea,B=pass==0?this.bb:pass==1?this.tb:this.eb,R=pass==0?this.br:pass==1?this.t0:this.er,c=pass==0?be:pass==1?1e-5/(h*h):al;for(let e=0;e<A.length;e++){const a=3*A[e],b=3*B[e],dx=X[b]-X[a],dy=X[b+1]-X[a+1],dz=X[b+2]-X[a+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-9,q=(l-R[e])/(l*(2+c));X[a]+=dx*q;X[a+1]+=dy*q;X[a+2]+=dz*q;X[b]-=dx*q;X[b+1]-=dy*q;X[b+2]-=dz*q}}
+   for(let pass=0;pass<3;pass++){const A=pass==0?this.ba:pass==1?this.ta:this.ea,B=pass==0?this.bb:pass==1?this.tb:this.eb,R=pass==0?this.br:pass==1?this.t0:this.er,c=pass==0?be:pass==1?(this.q.db?cfg.tack:1e-5)/(h*h):al;for(let e=0;e<A.length;e++){const a=3*A[e],b=3*B[e],dx=X[b]-X[a],dy=X[b+1]-X[a+1],dz=X[b+2]-X[a+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-9,q=(l-R[e])/(l*(2+c));X[a]+=dx*q;X[a+1]+=dy*q;X[a+2]+=dz*q;X[b]-=dx*q;X[b+1]-=dy*q;X[b+2]-=dz*q}}
    for(let e=0;e<this.ta.length;e++){const a=3*this.ta[e],b=3*this.tb[e];this.dist(X,a,g);const l=hyp(g[0],g[1],g[2]);if(l<1e-6)continue;const u=g[0]/l,v=g[1]/l,w=g[2]/l,q=(this.s0-(X[a]-X[b])*u-(X[a+1]-X[b+1])*v-(X[a+2]-X[b+2])*w)/2;if(q<=0)continue;X[a]+=u*q;X[a+1]+=v*q;X[a+2]+=w*q;X[b]-=u*q;X[b+1]-=v*q;X[b+2]-=w*q}      // 叠门和后开衩：左片始终压在右片外面
    for(let i=0;i<n;i++){if(M[i]!=i)continue;const j=3*i,d=this.dist(X,j,g);if(d>=this.m[i])continue;const l=hyp(g[0],g[1],g[2])||1,p=this.m[i]-d,a=g[0]/l,b=g[1]/l,c=g[2]/l;X[j]+=a*p;X[j+1]+=b*p;X[j+2]+=c*p;const rx=X[j]-P[j],ry=X[j+1]-P[j+1],rz=X[j+2]-P[j+2],rn=rx*a+ry*b+rz*c,tx=rx-rn*a,ty=ry-rn*b,tz=rz-rn*c,tl=hyp(tx,ty,tz),f=tl>1e-9?Math.min(1,.5*p/tl+.03):0;X[j]-=tx*f;X[j+1]-=ty*f;X[j+2]-=tz*f}
    for(let i=0;i<n;i++){if(M[i]!=i)continue;const j=3*i;for(let k=0;k<3;k++)V[j+k]=(X[j+k]-P[j+k])/h}

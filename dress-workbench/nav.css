@@ -1,0 +1,23 @@
+/* 两个页面共用的顶栏：名字、五件衣服、语言、代码、分享。手机上分两行，衣服那行可以横着滑 */
+body{display:flex;flex-direction:column}
+#nav{flex:none;min-height:56px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch;column-gap:28px;padding:0 16px;background:var(--card);border-bottom:1px solid var(--line);position:relative;z-index:3}
+#nav a{color:inherit;text-decoration:none}
+#nav .brand{align-self:center;font-weight:650;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+#nav .items{display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:none}#nav .items::-webkit-scrollbar{display:none}
+#nav .items a{flex:none;display:flex;align-items:center;padding:2px 12px 0;color:var(--mut);white-space:nowrap;border-bottom:2px solid transparent;transition:color .12s}
+#nav .items a:hover{color:var(--ink)}#nav .items a[aria-current]{color:var(--ink);font-weight:600;border-bottom-color:var(--on)}
+#nav .tools{display:flex;align-items:center;gap:6px}
+#nav .tools a,#nav select,#nav button{font:inherit;font-size:13px;height:34px;border-radius:8px;border:1px solid transparent;background:none;color:var(--ink);padding:0 10px;display:inline-flex;align-items:center;cursor:pointer;white-space:nowrap}
+#nav .tools a:hover,#nav select:hover{background:var(--bg)}#nav select{padding:0 6px}
+#nav button{background:var(--on);color:#fff;padding:0 14px;min-width:72px;justify-content:center;margin-left:4px}
+#nav :focus-visible{outline:2px solid var(--on);outline-offset:-2px}#nav button:focus-visible{outline-offset:2px}
+@media(max-width:900px){#nav{grid-template-columns:minmax(0,1fr) auto;min-height:93px;padding:0;column-gap:8px}#nav .brand{padding-left:14px;height:48px;display:flex;align-items:center}#nav .tools{padding-right:10px;gap:2px}#nav .tools a{display:none}#nav .items{grid-row:2;grid-column:1/-1;height:44px;padding:0 28px 0 4px;border-top:1px solid var(--line);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}#nav .items a{padding:2px 10px 0}#nav select{height:40px}#nav button{height:36px}}
+@media(min-width:901px){.codelink{display:none}}
+@media(prefers-reduced-motion:reduce){#nav *{transition:none}}
+/* 松紧图和裁片对应（fitui.js） */
+.fitbar{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}.fitbar[hidden],.legend[hidden],.fitinfo[hidden]{display:none}
+.seg{display:flex;padding:3px;border-radius:10px;background:#ffffffe0;pointer-events:auto}.seg button{border:0;background:none;border-radius:7px;padding:7px 14px;font-size:13px}.seg button.on{background:var(--on);color:#fff}
+.legend{display:flex;gap:10px;padding:5px 10px;border-radius:8px;background:#ffffffe0;font-size:12.5px;white-space:nowrap}.legend i,.fitinfo i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.fitinfo{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);display:flex;flex-direction:column;padding:7px 11px;border-radius:9px;background:#ffffffe8;font-size:12.5px;color:var(--mut);pointer-events:none;font-variant-numeric:tabular-nums}.fitinfo b{color:var(--ink);font-size:13.5px}.fitinfo .at{color:var(--ink)}
+#v2 path[data-k]{cursor:pointer;transition:stroke .12s}#v2 path[data-k].lit{stroke:var(--on);stroke-width:.009}#v2 svg.fit path.pc{fill-opacity:0}#v2 .mark{fill:#fff;stroke:#1b1b1b;pointer-events:none}#v2 text{pointer-events:none}
+@media(max-width:900px){.fitbar{left:12px;flex-direction:row-reverse;justify-content:space-between;align-items:flex-start}.legend{flex-direction:column;gap:3px;padding:7px 10px}}
